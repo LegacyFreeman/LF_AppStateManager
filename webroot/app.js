@@ -71,118 +71,6 @@ const FALLBACK_I18N = {
     done_clear_cache: "Кеш очищен",
     done_uninstall: "Приложение удалено",
     done_force_stop: "Приложение остановлено"
-  },
-  en: {
-    tab_apps: "LF AppStateManager",
-    tab_io: "Import/Export",
-    tab_settings: "Settings",
-    nav_apps: "Apps",
-    nav_io: "Import/Export",
-    nav_settings: "Settings",
-    search_hint: "Search by name or package...",
-    type_user: "User",
-    type_system: "System",
-    state_all: "All",
-    state_enabled: "Enabled",
-    state_disabled: "Disabled",
-    loading: "Loading packages...",
-    ptr_pull: "Pull to refresh",
-    ptr_release: "Release to refresh",
-    ptr_refreshing: "Refreshing...",
-    stats_disabled_title: "Disabled applications",
-    stat_user: "User:",
-    stat_system: "System:",
-    stat_total: "Total:",
-    io_scope_title: "Scope for import and export",
-    btn_export_txt: "Export to TXT",
-    btn_import_txt: "Import from TXT",
-    io_file_hint: `Export file: ${EXPORT_FILE_PATH}`,
-    msg_select_scope: "Select at least one type: User or System",
-    msg_exported: "Exported to ",
-    msg_imported: "Imported & disabled packages: ",
-    msg_file_empty: "File is empty or has no matching packages",
-    theme_title: "App Theme",
-    theme_system: "System",
-    theme_dark: "Dark",
-    theme_light: "Light",
-    lang_title: "Language",
-    lang_system: "System",
-    lang_ru: "Russian",
-    lang_en: "English",
-    lang_zh: "Chinese",
-    author_bio:
-      "Custom Linux/Android kernel development, ROM modification and utilities for the KernelSU ecosystem, network routing and automation tools.",
-    btn_open_github: "Open GitHub",
-    module_version_prefix: "Module version:",
-    msg_enabled: "Enabled: ",
-    msg_disabled: "Disabled: ",
-    msg_error: "Command failed",
-    size_calc: "Calculating size...",
-    size_label: "Size: ",
-    act_clear_data: "Clear data",
-    act_clear_cache: "Clear cache",
-    act_uninstall: "Uninstall app",
-    act_force_stop: "Force stop",
-    done_clear_data: "Data cleared",
-    done_clear_cache: "Cache cleared",
-    done_uninstall: "App uninstalled",
-    done_force_stop: "App stopped"
-  },
-  zh: {
-    tab_apps: "LF AppStateManager",
-    tab_io: "导入/导出",
-    tab_settings: "设置",
-    nav_apps: "应用",
-    nav_io: "导入/导出",
-    nav_settings: "设置",
-    search_hint: "按名称或包名搜索...",
-    type_user: "用户应用",
-    type_system: "系统应用",
-    state_all: "全部",
-    state_enabled: "已启用",
-    state_disabled: "已停用",
-    loading: "正在加载软件包...",
-    ptr_pull: "下拉刷新",
-    ptr_release: "松开刷新",
-    ptr_refreshing: "正在刷新...",
-    stats_disabled_title: "已停用的应用",
-    stat_user: "用户应用：",
-    stat_system: "系统应用：",
-    stat_total: "总计：",
-    io_scope_title: "选择导入和导出的应用类型",
-    btn_export_txt: "导出为 TXT",
-    btn_import_txt: "从 TXT 导入",
-    io_file_hint: `导出文件：${EXPORT_FILE_PATH}`,
-    msg_select_scope: "请至少选择一种类型：用户应用或系统应用",
-    msg_exported: "已导出至 ",
-    msg_imported: "已导入并停用软件包：",
-    msg_file_empty: "文件为空或不包含匹配的应用包",
-    theme_title: "应用主题",
-    theme_system: "跟随系统",
-    theme_dark: "深色",
-    theme_light: "浅色",
-    lang_title: "界面语言",
-    lang_system: "跟随系统",
-    lang_ru: "Русский",
-    lang_en: "English",
-    lang_zh: "简体中文",
-    author_bio:
-      "专注于 Linux/Android 自定义内核开发、ROM 修改与 KernelSU 生态工具，以及网络路由和自动化工具配置。",
-    btn_open_github: "打开 GitHub",
-    module_version_prefix: "模块版本：",
-    msg_enabled: "已启用：",
-    msg_disabled: "已停用：",
-    msg_error: "命令执行失败",
-    size_calc: "正在计算大小...",
-    size_label: "大小：",
-    act_clear_data: "清除数据",
-    act_clear_cache: "清除缓存",
-    act_uninstall: "卸载应用",
-    act_force_stop: "强行停止",
-    done_clear_data: "已清除数据",
-    done_clear_cache: "已清除缓存",
-    done_uninstall: "已卸载应用",
-    done_force_stop: "已停止应用"
   }
 };
 
@@ -209,14 +97,14 @@ function resolveEffectiveLang(prefOrLang) {
 
 function getDict(langPref = state.lang) {
   const code = resolveEffectiveLang(langPref);
-  return i18n[code] || FALLBACK_I18N[code] || FALLBACK_I18N.ru;
+  return i18n[code] || FALLBACK_I18N.ru;
 }
 
 async function loadLangDict(langPref) {
   const code = resolveEffectiveLang(langPref);
   if (i18n[code]) return i18n[code];
 
-  const base = FALLBACK_I18N[code] || FALLBACK_I18N.ru;
+  const base = FALLBACK_I18N.ru;
   try {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 800) : null;
@@ -275,6 +163,17 @@ function execShell(cmd) {
       resolve({ errno: 1, stdout: "", stderr: "exec error" });
     }
   });
+}
+
+async function waitForKsuBridge(maxWaitMs = 1200) {
+  const start = Date.now();
+  while (Date.now() - start < maxWaitMs) {
+    if (typeof ksu !== "undefined" && typeof ksu.listPackages === "function") {
+      return true;
+    }
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  return typeof ksu !== "undefined" && typeof ksu.listPackages === "function";
 }
 
 async function switchTab(targetTab, direction = null) {
@@ -702,10 +601,11 @@ async function loadPackages(isSilentRefresh = false) {
 
   let pkgNames = [];
   try {
+    const hasKsu = await waitForKsuBridge();
     const disabledSet = await getDisabledPackagesSet();
     const effectiveLang = resolveEffectiveLang(state.lang);
 
-    if (typeof ksu !== "undefined" && typeof ksu.listPackages === "function") {
+    if (hasKsu) {
       const rawList = ksu.listPackages(state.appType);
       const parsedList = typeof rawList === "string" ? JSON.parse(rawList || "[]") : rawList;
       pkgNames = Array.isArray(parsedList) ? parsedList : [];
@@ -1404,4 +1304,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   loadModuleVersion().catch(() => {});
   loadGithubAvatar().catch(() => {});
   await loadPackages();
+
+  if (state.packages.length === 0) {
+    setTimeout(() => {
+      if (state.tab === "apps" && state.packages.length === 0) {
+        loadPackages(true);
+      }
+    }, 600);
+  }
 });
