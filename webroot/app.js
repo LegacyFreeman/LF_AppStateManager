@@ -193,15 +193,14 @@ function styleEmptyPullHint() {
   const sat = (rootStyle.getPropertyValue("--accent-sat") || "55%").trim() || "55%";
   const dark = isDarkThemeActive();
 
-  hint.style.background = dark
-    ? `hsla(${hue}, ${sat}, 22%, 0.92)`
-    : `hsla(${hue}, ${sat}, 94%, 0.96)`;
+  hint.style.background = "transparent";
+  hint.style.border = "none";
+  hint.style.borderRadius = "0";
+  hint.style.padding = "4px 12px";
+  hint.style.bottom = "108px";
   hint.style.color = dark
-    ? `hsl(${hue}, ${sat}, 88%)`
-    : `hsl(${hue}, ${sat}, 24%)`;
-  hint.style.border = dark
-    ? `1px solid hsla(${hue}, ${sat}, 70%, 0.24)`
-    : `1px solid hsla(${hue}, ${sat}, 45%, 0.22)`;
+    ? `hsla(${hue}, ${sat}, 82%, 0.78)`
+    : `hsla(${hue}, ${sat}, 28%, 0.78)`;
 }
 
 function syncEmptyPullHint() {
@@ -1336,12 +1335,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     btn.addEventListener("click", () => applyLang(btn.dataset.langVal));
     btn.classList.toggle("active", btn.dataset.langVal === state.lang);
   });
-
-  if (typeof window.matchMedia === "function") {
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      if (state.theme === "system") styleEmptyPullHint();
-    });
-  }
 
   setupImportExport();
   setupAuthorCard();
