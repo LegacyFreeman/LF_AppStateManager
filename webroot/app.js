@@ -670,8 +670,8 @@ async function loadPackages(isSilentRefresh = false) {
   const listEl = document.getElementById("app-list");
 
   if (!isSilentRefresh) {
-    loader.classList.remove("hidden");
-    listEl.innerHTML = "";
+    loader?.classList.remove("hidden");
+    if (listEl) listEl.innerHTML = "";
   }
 
   await new Promise((r) => setTimeout(r, 30));
@@ -723,11 +723,11 @@ async function loadPackages(isSilentRefresh = false) {
   } catch (e) {
     console.error(e);
     state.packages = [];
+  } finally {
+    loader?.classList.add("hidden");
+    renderList();
+    refreshDisabledStats();
   }
-
-  loader.classList.add("hidden");
-  renderList();
-  refreshDisabledStats();
 }
 
 async function getDisabledByType() {
@@ -1268,7 +1268,7 @@ async function applyLang(lang) {
   };
   document.getElementById("header-title").textContent = titleMap[state.tab] || dict.tab_apps;
 
-  document.querySelectorAll("#lang-selector .seg-btn").forEach((btn) => {
+  document.querySelectorAll("#lang-selector .lang-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.langVal === code);
   });
 
@@ -1332,12 +1332,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.querySelectorAll("#lang-selector .lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => applyLang(btn.dataset.langVal));
+    btn.classList.toggle("active", btn.dataset.langVal === state.lang);
   });
 
-  document.querySelectorAll("#lang-selector .lang-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.langVal === code);
-  });
-  
   setupImportExport();
   setupAuthorCard();
   setupPullToRefresh();
@@ -1346,5 +1343,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   await applyLang(state.lang);
   loadModuleVersion();
   loadGithubAvatar();
-  loadPackages();
+  await loadPackages();
 });
+```[cite: 7]
+
+### Проверка
+1. Замени `app.js` на этот вариант и откройте WebUI.
+2. **Как проверить:** спиннер должен исчезнуть после загрузки пакетов, список приложений отрисуется в `#app-list`, а кнопки в `#lang-selector` переключат язык и подсветят активную капсулу.
