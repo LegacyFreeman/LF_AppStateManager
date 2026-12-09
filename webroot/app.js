@@ -1330,10 +1330,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     btn.addEventListener("click", () => applyTheme(btn.dataset.themeVal));
   });
 
-  document.querySelectorAll("#lang-selector .seg-btn").forEach((btn) => {
+  document.querySelectorAll("#lang-selector .lang-btn").forEach((btn) => {
     btn.addEventListener("click", () => applyLang(btn.dataset.langVal));
   });
 
+  document.querySelectorAll("#lang-selector .lang-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.langVal === code);
+  });
+  
   setupImportExport();
   setupAuthorCard();
   setupPullToRefresh();
