@@ -238,7 +238,7 @@ async function loadModuleVersion() {
       prop="../module.prop"
     else
       for f in /data/adb/modules/*/module.prop; do
-        if [ -f "$f" ] && grep -q "cf_warp\\|app_manager" "$f" 2>/dev/null; then
+        if [ -f "$f" ] && grep -qE '^id=(lf_asm|app_manager)$' "$f" 2>/dev/null; then
           prop="$f"
           break
         fi
