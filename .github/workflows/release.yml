@@ -11,21 +11,29 @@ on:
 permissions:
   contents: write
 
+env:
+  GIT_DEFAULT_HASH: sha256
+
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
+      - name: Clone repository (SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git clone --branch main "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" repo
+          cd repo
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       - name: Resolve module directory and metadata
         id: meta
         run: |
           set -euo pipefail
+          cd repo
 
           MODULE_DIR="LF_AppStateManager_v1.2.0"
           PROP_FILE="${MODULE_DIR}/module.prop"
@@ -71,7 +79,7 @@ jobs:
           ZIP_PATH="$(pwd)/dist/${{ steps.meta.outputs.zip_name }}"
 
           (
-            cd "${{ steps.meta.outputs.module_dir }}"
+            cd "repo/${{ steps.meta.outputs.module_dir }}"
             zip -r9 "$ZIP_PATH" . -x "*.DS_Store" -x "__MACOSX/*"
           )
 
@@ -83,9 +91,12 @@ jobs:
           echo "Created $ZIP_PATH"
           cat dist/SHA256SUMS.txt
 
-      - name: Generate update.json
+      - name: Generate update.json and push to main
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          cd repo
 
           TAG_NAME="${{ steps.meta.outputs.tag_name }}"
           ZIP_NAME="${{ steps.meta.outputs.zip_name }}"
@@ -95,8 +106,8 @@ jobs:
           jq -n \
             --arg ver "$VERSION" \
             --argjson code "$VERSION_CODE" \
-            --arg zip_url "https://github.com/LegacyFreeman/LF_AppStateManager/releases/download/${TAG_NAME}/${ZIP_NAME}" \
-            --arg changelog "https://raw.githubusercontent.com/LegacyFreeman/LF_AppStateManager/main/CHANGELOG.md" \
+            --arg zip_url "https://github.com/${{ github.repository }}/releases/download/${TAG_NAME}/${ZIP_NAME}" \
+            --arg changelog "https://raw.githubusercontent.com/${{ github.repository }}/main/CHANGELOG.md" \
             '{
               version: $ver,
               versionCode: $code,
@@ -106,16 +117,10 @@ jobs:
 
           cat update.json
 
-      - name: Commit and push update.json to main
-        run: |
-          set -euo pipefail
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
           git add update.json
           if ! git diff --staged --quiet; then
-            git commit -m "chore(release): update update.json to ${{ steps.meta.outputs.version }}"
+            git commit -m "chore(release): update update.json to ${VERSION}"
             git push origin main
           else
             echo "update.json is already up to date"
