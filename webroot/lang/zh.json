@@ -12,6 +12,7 @@
   "state_enabled": "已启用",
   "state_disabled": "已停用",
   "loading": "正在加载软件包...",
+  "pull_down_to_load": "向下拉下载应用程序列表",
   "ptr_pull": "下拉刷新",
   "ptr_release": "松开刷新",
   "ptr_refreshing": "正在刷新...",
