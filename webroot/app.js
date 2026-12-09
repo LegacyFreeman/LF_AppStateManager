@@ -12,11 +12,204 @@ const FALLBACK_ICON =
   );
 
 const iconCache = new Map();
-const i18nCache = new Map();
+const i18n = {};
 
-function normalizeLang(rawLang) {
-  const clean = (rawLang || "").trim().toLowerCase();
-  return SUPPORTED_LANGS.includes(clean) ? clean : "ru";
+const FALLBACK_I18N = {
+  ru: {
+    tab_apps: "LF AppStateManager",
+    tab_io: "Импорт/Экспорт",
+    tab_settings: "Настройки",
+    nav_apps: "Приложения",
+    nav_io: "Импорт/Экспорт",
+    nav_settings: "Настройки",
+    search_hint: "Поиск по имени или пакету...",
+    type_user: "Пользовательские",
+    type_system: "Системные",
+    state_all: "Все",
+    state_enabled: "Вкл.",
+    state_disabled: "Выкл.",
+    loading: "Загрузка пакетов...",
+    ptr_pull: "Потяните для обновления",
+    ptr_release: "Отпустите для обновления",
+    ptr_refreshing: "Обновление...",
+    stats_disabled_title: "Отключенные приложения",
+    stat_user: "Пользовательских:",
+    stat_system: "Системных:",
+    stat_total: "Всего:",
+    io_scope_title: "Выбор типов для импорта и экспорта",
+    btn_export_txt: "Экспорт в TXT",
+    btn_import_txt: "Импорт из TXT",
+    io_file_hint: `Файл экспорта: ${EXPORT_FILE_PATH}`,
+    msg_select_scope: "Выберите хотя бы один тип: Пользовательские или Системные",
+    msg_exported: "Экспортировано в ",
+    msg_imported: "Импортировано и отключено пакетов: ",
+    msg_file_empty: "Файл пуст или не содержит подходящих пакетов",
+    theme_title: "Тема оформления",
+    theme_system: "Системная",
+    theme_dark: "Темная",
+    theme_light: "Светлая",
+    lang_title: "Язык интерфейса",
+    lang_ru: "Русский",
+    lang_en: "English",
+    lang_zh: "Китайский",
+    author_bio:
+      "Разработка кастомных ядер Linux/Android, модификация ROM и утилит для экосистемы KernelSU, настройка сетевой маршрутизации и инструментов автоматизации.",
+    btn_open_github: "Открыть GitHub",
+    module_version_prefix: "Версия модуля:",
+    msg_enabled: "Включено: ",
+    msg_disabled: "Выключено: ",
+    msg_error: "Ошибка выполнения команды",
+    size_calc: "Подсчет размера...",
+    size_label: "Размер: ",
+    act_clear_data: "Очистить данные",
+    act_clear_cache: "Очистить кеш",
+    act_uninstall: "Удалить приложение",
+    act_force_stop: "Остановить приложение",
+    done_clear_data: "Данные очищены",
+    done_clear_cache: "Кеш очищен",
+    done_uninstall: "Приложение удалено",
+    done_force_stop: "Приложение остановлено"
+  },
+  en: {
+    tab_apps: "LF AppStateManager",
+    tab_io: "Import/Export",
+    tab_settings: "Settings",
+    nav_apps: "Apps",
+    nav_io: "Import/Export",
+    nav_settings: "Settings",
+    search_hint: "Search by name or package...",
+    type_user: "User",
+    type_system: "System",
+    state_all: "All",
+    state_enabled: "Enabled",
+    state_disabled: "Disabled",
+    loading: "Loading packages...",
+    ptr_pull: "Pull to refresh",
+    ptr_release: "Release to refresh",
+    ptr_refreshing: "Refreshing...",
+    stats_disabled_title: "Disabled applications",
+    stat_user: "User:",
+    stat_system: "System:",
+    stat_total: "Total:",
+    io_scope_title: "Scope for import and export",
+    btn_export_txt: "Export to TXT",
+    btn_import_txt: "Import from TXT",
+    io_file_hint: `Export file: ${EXPORT_FILE_PATH}`,
+    msg_select_scope: "Select at least one type: User or System",
+    msg_exported: "Exported to ",
+    msg_imported: "Imported & disabled packages: ",
+    msg_file_empty: "File is empty or has no matching packages",
+    theme_title: "App Theme",
+    theme_system: "System",
+    theme_dark: "Dark",
+    theme_light: "Light",
+    lang_title: "Language",
+    lang_ru: "Russian",
+    lang_en: "English",
+    lang_zh: "Chinese",
+    author_bio:
+      "Custom Linux/Android kernel development, ROM modification and utilities for the KernelSU ecosystem, network routing and automation tools.",
+    btn_open_github: "Open GitHub",
+    module_version_prefix: "Module version:",
+    msg_enabled: "Enabled: ",
+    msg_disabled: "Disabled: ",
+    msg_error: "Command failed",
+    size_calc: "Calculating size...",
+    size_label: "Size: ",
+    act_clear_data: "Clear data",
+    act_clear_cache: "Clear cache",
+    act_uninstall: "Uninstall app",
+    act_force_stop: "Force stop",
+    done_clear_data: "Data cleared",
+    done_clear_cache: "Cache cleared",
+    done_uninstall: "App uninstalled",
+    done_force_stop: "App stopped"
+  },
+  zh: {
+    tab_apps: "LF AppStateManager",
+    tab_io: "导入/导出",
+    tab_settings: "设置",
+    nav_apps: "应用",
+    nav_io: "导入/导出",
+    nav_settings: "设置",
+    search_hint: "按名称或包名搜索...",
+    type_user: "用户应用",
+    type_system: "系统应用",
+    state_all: "全部",
+    state_enabled: "已启用",
+    state_disabled: "已停用",
+    loading: "正在加载软件包...",
+    ptr_pull: "下拉刷新",
+    ptr_release: "松开刷新",
+    ptr_refreshing: "正在刷新...",
+    stats_disabled_title: "已停用的应用",
+    stat_user: "用户应用：",
+    stat_system: "系统应用：",
+    stat_total: "总计：",
+    io_scope_title: "选择导入和导出的应用类型",
+    btn_export_txt: "导出为 TXT",
+    btn_import_txt: "从 TXT 导入",
+    io_file_hint: `导出文件：${EXPORT_FILE_PATH}`,
+    msg_select_scope: "请至少选择一种类型：用户应用或系统应用",
+    msg_exported: "已导出至 ",
+    msg_imported: "已导入并停用软件包：",
+    msg_file_empty: "文件为空或不包含匹配的应用包",
+    theme_title: "应用主题",
+    theme_system: "跟随系统",
+    theme_dark: "深色",
+    theme_light: "浅色",
+    lang_title: "界面语言",
+    lang_ru: "Русский",
+    lang_en: "English",
+    lang_zh: "简体中文",
+    author_bio:
+      "专注于 Linux/Android 自定义内核开发、ROM 修改与 KernelSU 生态工具，以及网络路由和自动化工具配置。",
+    btn_open_github: "打开 GitHub",
+    module_version_prefix: "模块版本：",
+    msg_enabled: "已启用：",
+    msg_disabled: "已停用：",
+    msg_error: "命令执行失败",
+    size_calc: "正在计算大小...",
+    size_label: "大小：",
+    act_clear_data: "清除数据",
+    act_clear_cache: "清除缓存",
+    act_uninstall: "卸载应用",
+    act_force_stop: "强行停止",
+    done_clear_data: "已清除数据",
+    done_clear_cache: "已清除缓存",
+    done_uninstall: "已卸载应用",
+    done_force_stop: "已停止应用"
+  }
+};
+
+function resolveLangCode(raw) {
+  const code = String(raw || "").trim().toLowerCase();
+  return SUPPORTED_LANGS.includes(code) ? code : "ru";
+}
+
+function getDict(lang = state.lang) {
+  const code = resolveLangCode(lang);
+  return i18n[code] || FALLBACK_I18N[code] || FALLBACK_I18N.ru;
+}
+
+async function loadLangDict(lang) {
+  const code = resolveLangCode(lang);
+  if (i18n[code]) return i18n[code];
+
+  try {
+    const res = await fetch(`./lang/${code}.json`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const formatted = {};
+    Object.entries(data || {}).forEach(([k, v]) => {
+      formatted[k] = typeof v === "string" ? v.replaceAll("{path}", EXPORT_FILE_PATH) : v;
+    });
+    i18n[code] = { ...FALLBACK_I18N[code], ...formatted };
+    return i18n[code];
+  } catch (_) {
+    i18n[code] = FALLBACK_I18N[code] || FALLBACK_I18N.ru;
+    return i18n[code];
+  }
 }
 
 let state = {
@@ -25,174 +218,11 @@ let state = {
   statusFilter: "all",
   search: "",
   theme: localStorage.getItem("theme") || "system",
-  lang: normalizeLang(localStorage.getItem("lang")),
+  lang: resolveLangCode(localStorage.getItem("lang")),
   packages: [],
   selectedApp: null,
   disabledStats: { user: 0, system: 0, total: 0 }
 };
-
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-let snackbarTimer = null;
-function showSnackbar(message) {
-  const el = document.getElementById("snackbar");
-  if (!el) return;
-  el.textContent = message;
-  el.classList.add("show");
-  clearTimeout(snackbarTimer);
-  snackbarTimer = setTimeout(() => {
-    el.classList.remove("show");
-  }, 2600);
-}
-
-function getDict() {
-  return i18nCache.get(state.lang) || i18nCache.get("ru") || {};
-}
-
-async function loadLangDict(lang) {
-  const targetLang = normalizeLang(lang);
-  if (i18nCache.has(targetLang)) {
-    return i18nCache.get(targetLang);
-  }
-
-  try {
-    const resp = await fetch(`./lang/${targetLang}.json`, { cache: "no-store" });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const parsed = await resp.json();
-    const resolved = {};
-    Object.entries(parsed || {}).forEach(([k, v]) => {
-      resolved[k] = typeof v === "string" ? v.replaceAll("{path}", EXPORT_FILE_PATH) : v;
-    });
-    i18nCache.set(targetLang, resolved);
-    return resolved;
-  } catch (err) {
-    console.warn(`Failed to load lang/${targetLang}.json:`, err);
-    if (targetLang !== "ru") {
-      return loadLangDict("ru");
-    }
-    const fallback = {
-      tab_apps: "LF AppStateManager",
-      tab_io: "Импорт/Экспорт",
-      tab_settings: "Настройки",
-      nav_apps: "Приложения",
-      nav_io: "Импорт/Экспорт",
-      nav_settings: "Настройки",
-      search_hint: "Поиск по имени или пакету...",
-      type_user: "Пользовательские",
-      type_system: "Системные",
-      state_all: "Все",
-      state_enabled: "Вкл.",
-      state_disabled: "Выкл.",
-      loading: "Загрузка пакетов...",
-      ptr_pull: "Потяните для обновления",
-      ptr_release: "Отпустите для обновления",
-      ptr_refreshing: "Обновление...",
-      stats_disabled_title: "Отключенные приложения",
-      stat_user: "Пользовательских:",
-      stat_system: "Системных:",
-      stat_total: "Всего:",
-      io_scope_title: "Выбор типов для импорта и экспорта",
-      btn_export_txt: "Экспорт в TXT",
-      btn_import_txt: "Импорт из TXT",
-      io_file_hint: `Файл экспорта: ${EXPORT_FILE_PATH}`,
-      msg_select_scope: "Выберите хотя бы один тип: Пользовательские или Системные",
-      msg_exported: "Экспортировано в ",
-      msg_imported: "Импортировано и отключено пакетов: ",
-      msg_file_empty: "Файл пуст или не содержит подходящих пакетов",
-      theme_title: "Тема оформления",
-      theme_system: "Системная",
-      theme_dark: "Темная",
-      theme_light: "Светлая",
-      lang_title: "Язык интерфейса",
-      lang_ru: "Русский",
-      lang_en: "English",
-      lang_zh: "Китайский",
-      author_bio:
-        "Разработка кастомных ядер Linux/Android, модификация ROM и утилит для экосистемы KernelSU, настройка сетевой маршрутизации и инструментов автоматизации.",
-      btn_open_github: "Открыть GitHub",
-      module_version_prefix: "Версия модуля:",
-      msg_enabled: "Включено: ",
-      msg_disabled: "Выключено: ",
-      msg_error: "Ошибка выполнения команды",
-      size_calc: "Подсчет размера...",
-      size_label: "Размер: ",
-      act_clear_data: "Очистить данные",
-      act_clear_cache: "Очистить кеш",
-      act_uninstall: "Удалить приложение",
-      act_force_stop: "Остановить приложение",
-      done_clear_data: "Данные очищены",
-      done_clear_cache: "Кеш очищен",
-      done_uninstall: "Приложение удалено",
-      done_force_stop: "Приложение остановлено"
-    };
-    i18nCache.set("ru", fallback);
-    return fallback;
-  }
-}
-
-async function applyLang(lang, shouldRefreshList = false) {
-  const resolvedLang = normalizeLang(lang);
-  const dict = await loadLangDict(resolvedLang);
-
-  state.lang = resolvedLang;
-  localStorage.setItem("lang", resolvedLang);
-  document.documentElement.lang = resolvedLang;
-
-  document.querySelectorAll("[data-i18n]").forEach((el) => {
-    const key = el.getAttribute("data-i18n");
-    if (dict[key] !== undefined) {
-      el.textContent = dict[key];
-    }
-  });
-
-  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-    const key = el.getAttribute("data-i18n-placeholder");
-    if (dict[key] !== undefined) {
-      el.placeholder = dict[key];
-    }
-  });
-
-  const headerTitle = document.getElementById("header-title");
-  if (headerTitle) {
-    const tabKey = `tab_${state.tab}`;
-    if (dict[tabKey] !== undefined) {
-      headerTitle.textContent = dict[tabKey];
-    }
-  }
-
-  document.querySelectorAll("#lang-selector .seg-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.langVal === resolvedLang);
-  });
-
-  if (shouldRefreshList && state.packages.length > 0) {
-    renderList();
-  }
-}
-
-function applyTheme(theme) {
-  const validThemes = ["system", "dark", "light"];
-  const targetTheme = validThemes.includes(theme) ? theme : "system";
-  state.theme = targetTheme;
-  localStorage.setItem("theme", targetTheme);
-
-  const root = document.documentElement;
-  if (targetTheme === "system") {
-    root.removeAttribute("data-theme");
-  } else {
-    root.setAttribute("data-theme", targetTheme);
-  }
-
-  document.querySelectorAll("#theme-selector .seg-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.themeVal === targetTheme);
-  });
-}
 
 function execShell(cmd) {
   return new Promise((resolve) => {
@@ -242,12 +272,10 @@ async function switchTab(targetTab, direction = null) {
     targetView.classList.add(slideDir === "right" ? "slide-from-right" : "slide-from-left");
   }
 
-  const searchBox = document.querySelector(".search-box");
-  if (searchBox) {
-    searchBox.style.display = targetTab === "apps" ? "block" : "none";
-  }
+  document.querySelector(".search-box").style.display =
+    targetTab === "apps" ? "block" : "none";
 
-  await applyLang(state.lang, false);
+  await applyLang(state.lang);
 
   if (targetTab === "io") {
     await refreshDisabledStats();
@@ -261,7 +289,7 @@ function setupSwipeNavigation() {
 
   document.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1) return;
-    if (document.getElementById("sheet-backdrop")?.classList.contains("open")) return;
+    if (document.getElementById("sheet-backdrop").classList.contains("open")) return;
     if (e.target.closest(".chips-row, .m3-switch, .bottom-nav, input")) return;
 
     startX = e.touches[0].clientX;
@@ -642,8 +670,8 @@ async function loadPackages(isSilentRefresh = false) {
   const listEl = document.getElementById("app-list");
 
   if (!isSilentRefresh) {
-    loader?.classList.remove("hidden");
-    if (listEl) listEl.innerHTML = "";
+    loader.classList.remove("hidden");
+    listEl.innerHTML = "";
   }
 
   await new Promise((r) => setTimeout(r, 30));
@@ -697,7 +725,7 @@ async function loadPackages(isSilentRefresh = false) {
     state.packages = [];
   }
 
-  loader?.classList.add("hidden");
+  loader.classList.add("hidden");
   renderList();
   refreshDisabledStats();
 }
@@ -745,19 +773,16 @@ async function refreshDisabledStats() {
     system: data.system.length,
     total: data.total
   };
-  const elUser = document.getElementById("stat-disabled-user");
-  const elSystem = document.getElementById("stat-disabled-system");
-  const elTotal = document.getElementById("stat-disabled-total");
-  if (elUser) elUser.textContent = String(state.disabledStats.user);
-  if (elSystem) elSystem.textContent = String(state.disabledStats.system);
-  if (elTotal) elTotal.textContent = String(state.disabledStats.total);
+  document.getElementById("stat-disabled-user").textContent = String(state.disabledStats.user);
+  document.getElementById("stat-disabled-system").textContent = String(state.disabledStats.system);
+  document.getElementById("stat-disabled-total").textContent = String(state.disabledStats.total);
   updateNavBadge(state.disabledStats.total);
   return data;
 }
 
 function getSelectedIoScope() {
-  const includeUser = Boolean(document.getElementById("io-check-user")?.checked);
-  const includeSystem = Boolean(document.getElementById("io-check-system")?.checked);
+  const includeUser = document.getElementById("io-check-user").checked;
+  const includeSystem = document.getElementById("io-check-system").checked;
   return { includeUser, includeSystem };
 }
 
@@ -884,9 +909,9 @@ async function applyImportedTxt(rawText) {
 function setupImportExport() {
   const fileInput = document.getElementById("import-file-input");
 
-  document.getElementById("btn-export-txt")?.addEventListener("click", exportDisabledToTxt);
+  document.getElementById("btn-export-txt").addEventListener("click", exportDisabledToTxt);
 
-  document.getElementById("btn-import-txt")?.addEventListener("click", async () => {
+  document.getElementById("btn-import-txt").addEventListener("click", async () => {
     const dict = getDict();
     const { includeUser, includeSystem } = getSelectedIoScope();
     if (!includeUser && !includeSystem) {
@@ -901,13 +926,11 @@ function setupImportExport() {
         return;
       }
     }
-    if (fileInput) {
-      fileInput.value = "";
-      fileInput.click();
-    }
+    fileInput.value = "";
+    fileInput.click();
   });
 
-  fileInput?.addEventListener("change", async (e) => {
+  fileInput.addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const text = await file.text();
@@ -950,8 +973,6 @@ function updateChipCounts(appsPool) {
 
 function renderList() {
   const listEl = document.getElementById("app-list");
-  if (!listEl) return;
-
   const query = state.search.toLowerCase().trim();
 
   const searchFiltered = state.packages.filter((app) => {
@@ -1076,14 +1097,6 @@ function renderList() {
   listEl.appendChild(fragment);
 }
 
-function closeAppSheet() {
-  const backdrop = document.getElementById("sheet-backdrop");
-  if (backdrop) {
-    backdrop.classList.remove("open");
-  }
-  state.selectedApp = null;
-}
-
 async function openAppSheet(app) {
   state.selectedApp = app;
   const dict = getDict();
@@ -1095,15 +1108,11 @@ async function openAppSheet(app) {
   const sizeEl = document.getElementById("sheet-size");
   const actionsEl = document.getElementById("sheet-actions");
 
-  if (!backdrop || !actionsEl) return;
-
-  if (iconEl) {
-    iconEl.src = app.icon || FALLBACK_ICON;
-    iconEl.onerror = () => { iconEl.src = FALLBACK_ICON; };
-  }
-  if (nameEl) nameEl.textContent = app.appLabel;
-  if (pkgEl) pkgEl.textContent = app.packageName;
-  if (sizeEl) sizeEl.textContent = dict.size_calc;
+  iconEl.src = app.icon || FALLBACK_ICON;
+  iconEl.onerror = () => { iconEl.src = FALLBACK_ICON; };
+  nameEl.textContent = app.appLabel;
+  pkgEl.textContent = app.packageName;
+  sizeEl.textContent = dict.size_calc;
 
   actionsEl.innerHTML = "";
 
@@ -1120,110 +1129,218 @@ async function openAppSheet(app) {
 
   addActionBtn(dict.act_clear_data, false, async () => {
     const res = await execShell(`pm clear ${app.packageName}`);
-    showSnackbar(res.errno === 0 ? dict.done_clear_data : dict.msg_error);
+    showSnackbar(res.errno === 0 ? `${dict.done_clear_data}: ${app.appLabel}` : dict.msg_error);
   });
 
   addActionBtn(dict.act_clear_cache, false, async () => {
-    const res = await execShell(`pm trim-caches 1G ${app.packageName} >/dev/null 2>&1 || true`);
-    showSnackbar(res.errno === 0 ? dict.done_clear_cache : dict.msg_error);
+    const cmd = `rm -rf /data/data/${app.packageName}/cache/* /data/data/${app.packageName}/code_cache/* /data/user_de/0/${app.packageName}/cache/* /data/user_de/0/${app.packageName}/code_cache/* 2>/dev/null; exit 0`;
+    const res = await execShell(cmd);
+    showSnackbar(res.errno === 0 ? `${dict.done_clear_cache}: ${app.appLabel}` : dict.msg_error);
   });
 
-  addActionBtn(dict.act_force_stop, false, async () => {
-    const res = await execShell(`am force-stop ${app.packageName}`);
-    showSnackbar(res.errno === 0 ? dict.done_force_stop : dict.msg_error);
-  });
-
-  addActionBtn(dict.act_uninstall, true, async () => {
-    const res = await execShell(`pm uninstall --user 0 ${app.packageName}`);
-    if (res.errno === 0) {
-      showSnackbar(dict.done_uninstall);
-      await loadPackages(true);
-    } else {
-      showSnackbar(dict.msg_error);
-    }
-  });
+  if (state.appType === "user") {
+    addActionBtn(dict.act_uninstall, true, async () => {
+      const res = await execShell(`pm uninstall --user 0 ${app.packageName}`);
+      if (res.errno === 0) {
+        state.packages = state.packages.filter((p) => p.packageName !== app.packageName);
+        renderList();
+        refreshDisabledStats();
+        showSnackbar(`${dict.done_uninstall}: ${app.appLabel}`);
+      } else {
+        showSnackbar(dict.msg_error);
+      }
+    });
+  } else {
+    addActionBtn(dict.act_force_stop, true, async () => {
+      const res = await execShell(`am force-stop ${app.packageName}`);
+      showSnackbar(res.errno === 0 ? `${dict.done_force_stop}: ${app.appLabel}` : dict.msg_error);
+    });
+  }
 
   backdrop.classList.add("open");
 
-  if (sizeEl && typeof ksu !== "undefined" && ksu.exec) {
-    const res = await execShell(`du -sh /data/data/${app.packageName} /data/user/0/${app.packageName} 2>/dev/null | head -n1 | cut -f1`);
-    const sizeText = (res.stdout || "").trim();
-    if (res.errno === 0 && sizeText) {
-      sizeEl.textContent = `${dict.size_label}${sizeText}`;
-    } else {
-      sizeEl.textContent = "";
-    }
-  } else if (sizeEl) {
-    sizeEl.textContent = "";
+  const sizeCmd = `
+    apk=$(pm path ${app.packageName} 2>/dev/null | sed 's/^package://' | tr '\\n' ' ');
+    s1=$(du -sk $apk 2>/dev/null | awk '{sum+=$1} END {print sum+0}');
+    s2=$(du -sk /data/data/${app.packageName} /data/user_de/0/${app.packageName} 2>/dev/null | awk '{sum+=$1} END {print sum+0}');
+    echo $((s1 + s2))
+  `;
+  const sizeRes = await execShell(sizeCmd);
+  if (state.selectedApp && state.selectedApp.packageName === app.packageName) {
+    const kb = parseInt((sizeRes.stdout || "").trim(), 10);
+    sizeEl.textContent = Number.isFinite(kb) && kb > 0
+      ? `${dict.size_label}${formatKb(kb)}`
+      : `${dict.size_label}—`;
   }
 }
 
-function setupControls() {
-  document.querySelectorAll(".nav-item").forEach((item) => {
-    item.addEventListener("click", () => {
-      switchTab(item.dataset.tab);
+function closeAppSheet() {
+  document.getElementById("sheet-backdrop").classList.remove("open");
+  state.selectedApp = null;
+}
+
+function formatKb(kb) {
+  if (kb < 1024) return `${kb} KB`;
+  const mb = kb / 1024;
+  if (mb < 1024) return `${mb.toFixed(1)} MB`;
+  return `${(mb / 1024).toFixed(2)} GB`;
+}
+
+function setupPullToRefresh() {
+  const ptr = document.getElementById("ptr-indicator");
+  const ptrText = document.getElementById("ptr-text");
+  let startY = 0;
+  let pulling = false;
+  let isRefreshing = false;
+
+  document.addEventListener("touchstart", (e) => {
+    if (state.tab !== "apps" || isRefreshing || window.scrollY > 0 || e.touches.length !== 1) return;
+    startY = e.touches[0].clientY;
+    pulling = true;
+    ptr.classList.add("dragging");
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (!pulling || isRefreshing || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy > 0 && window.scrollY <= 0) {
+      const height = Math.min(dy * 0.45, 76);
+      ptr.style.height = `${height}px`;
+      const dict = getDict();
+      ptrText.textContent = height >= 54 ? dict.ptr_release : dict.ptr_pull;
+    } else {
+      ptr.style.height = "0px";
+    }
+  }, { passive: true });
+
+  const finishPull = async () => {
+    if (!pulling) return;
+    pulling = false;
+    ptr.classList.remove("dragging");
+    const currentHeight = parseFloat(ptr.style.height) || 0;
+
+    if (currentHeight >= 54 && !isRefreshing) {
+      isRefreshing = true;
+      ptr.classList.add("refreshing");
+      ptr.style.height = "52px";
+      ptrText.textContent = getDict().ptr_refreshing;
+      await loadPackages(true);
+      isRefreshing = false;
+      ptr.classList.remove("refreshing");
+    }
+    ptr.style.height = "0px";
+  };
+
+  document.addEventListener("touchend", finishPull);
+  document.addEventListener("touchcancel", finishPull);
+}
+
+function applyTheme(theme) {
+  state.theme = theme;
+  localStorage.setItem("theme", theme);
+  document.documentElement.setAttribute("data-theme", theme);
+  document.querySelectorAll("#theme-selector .seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.themeVal === theme);
+  });
+  detectSystemAccent();
+}
+
+async function applyLang(lang) {
+  const code = resolveLangCode(lang);
+  state.lang = code;
+  localStorage.setItem("lang", code);
+  const dict = await loadLangDict(code);
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.dataset.i18n;
+    if (dict[key]) el.textContent = dict[key];
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const key = el.dataset.i18nPlaceholder;
+    if (dict[key]) el.placeholder = dict[key];
+  });
+
+  const titleMap = {
+    apps: dict.tab_apps,
+    io: dict.tab_io,
+    settings: dict.tab_settings
+  };
+  document.getElementById("header-title").textContent = titleMap[state.tab] || dict.tab_apps;
+
+  document.querySelectorAll("#lang-selector .seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.langVal === code);
+  });
+
+  if (state.packages.length > 0) {
+    renderList();
+  }
+}
+
+function showSnackbar(text) {
+  const sb = document.getElementById("snackbar");
+  sb.textContent = text;
+  sb.classList.add("show");
+  clearTimeout(sb._timer);
+  sb._timer = setTimeout(() => sb.classList.remove("show"), 2200);
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchTab(btn.dataset.tab);
     });
   });
 
-  document.querySelectorAll(".type-btn").forEach((btn) => {
+  document.querySelectorAll("#view-apps .seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const nextType = btn.dataset.type;
-      if (!nextType || state.appType === nextType) return;
-      state.appType = nextType;
-      document.querySelectorAll(".type-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.type === nextType);
-      });
-      loadPackages(false);
+      if (state.appType === btn.dataset.type) return;
+      state.appType = btn.dataset.type;
+      document.querySelectorAll("#view-apps .seg-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      loadPackages();
     });
   });
 
   document.querySelectorAll(".chip").forEach((chip) => {
     chip.addEventListener("click", () => {
-      const nextState = chip.dataset.state;
-      if (!nextState) return;
-      state.statusFilter = nextState;
-      document.querySelectorAll(".chip").forEach((c) => {
-        c.classList.toggle("active", c.dataset.state === nextState);
-      });
+      state.statusFilter = chip.dataset.state;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
       renderList();
     });
   });
 
-  const searchInput = document.getElementById("search-input");
-  searchInput?.addEventListener("input", (e) => {
-    state.search = e.target.value || "";
+  document.getElementById("search-input").addEventListener("input", (e) => {
+    state.search = e.target.value;
     renderList();
   });
 
+  document.getElementById("sheet-backdrop").addEventListener("click", (e) => {
+    if (e.target.id === "sheet-backdrop") closeAppSheet();
+  });
+
   document.querySelectorAll("#theme-selector .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      applyTheme(btn.dataset.themeVal);
-    });
+    btn.addEventListener("click", () => applyTheme(btn.dataset.themeVal));
   });
 
   document.querySelectorAll("#lang-selector .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      applyLang(btn.dataset.langVal, true);
-    });
+    btn.addEventListener("click", () => applyLang(btn.dataset.langVal));
   });
 
-  const backdrop = document.getElementById("sheet-backdrop");
-  backdrop?.addEventListener("click", (e) => {
-    if (e.target === backdrop) {
-      closeAppSheet();
-    }
-  });
-}
-
-window.addEventListener("DOMContentLoaded", async () => {
-  applyTheme(state.theme);
-  await applyLang(state.lang, false);
-  setupControls();
   setupImportExport();
   setupAuthorCard();
+  setupPullToRefresh();
   setupSwipeNavigation();
-  await detectSystemAccent();
-  await loadModuleVersion();
+  applyTheme(state.theme);
+  await applyLang(state.lang);
+  loadModuleVersion();
   loadGithubAvatar();
-  await loadPackages(false);
+  loadPackages();
 });
