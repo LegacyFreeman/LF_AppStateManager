@@ -39,6 +39,8 @@ const i18n = {
     theme_dark: "Темная",
     theme_light: "Светлая",
     lang_title: "Язык интерфейса",
+    lang_ru: "Русский",
+    lang_en: "English",
     author_bio:
       "Разработка кастомных ядер Linux/Android, модификация ROM и утилит для экосистемы KernelSU, настройка сетевой маршрутизации и инструментов автоматизации.",
     btn_open_github: "Открыть GitHub",
@@ -91,6 +93,8 @@ const i18n = {
     theme_dark: "Dark",
     theme_light: "Light",
     lang_title: "Language",
+    lang_ru: "Russian",
+    lang_en: "English",
     author_bio:
       "Custom Linux/Android kernel development, ROM modification and utilities for the KernelSU ecosystem, network routing and automation tools.",
     btn_open_github: "Open GitHub",
