@@ -176,6 +176,80 @@ async function waitForKsuBridge(maxWaitMs = 1200) {
   return typeof ksu !== "undefined" && typeof ksu.listPackages === "function";
 }
 
+function isDarkThemeActive() {
+  if (state.theme === "dark") return true;
+  if (state.theme === "light") return false;
+  return typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function styleFabToTheme() {
+  const fab = document.getElementById("fab-refresh-apps");
+  if (!fab) return;
+
+  const rootStyle = getComputedStyle(document.documentElement);
+  const hue = (rootStyle.getPropertyValue("--accent-hue") || "260").trim() || "260";
+  const sat = (rootStyle.getPropertyValue("--accent-sat") || "55%").trim() || "55%";
+  const dark = isDarkThemeActive();
+
+  const customPrimary = rootStyle.getPropertyValue("--primary").trim();
+  const customOnPrimary = rootStyle.getPropertyValue("--on-primary").trim();
+
+  const bg = customPrimary || (dark
+    ? `hsl(${hue}, ${sat}, 76%)`
+    : `hsl(${hue}, ${sat}, 38%)`);
+  const fg = customOnPrimary || (dark
+    ? `hsl(${hue}, ${sat}, 16%)`
+    : "#ffffff");
+  const border = dark
+    ? `hsla(${hue}, ${sat}, 86%, 0.22)`
+    : `hsla(${hue}, ${sat}, 28%, 0.18)`;
+
+  fab.style.position = "fixed";
+  fab.style.right = "20px";
+  fab.style.bottom = "96px";
+  fab.style.zIndex = "25";
+  fab.style.width = "48px";
+  fab.style.height = "48px";
+  fab.style.borderRadius = "16px";
+  fab.style.display = fab.classList.contains("hidden") ? "none" : "inline-flex";
+  fab.style.alignItems = "center";
+  fab.style.justifyContent = "center";
+  fab.style.cursor = "pointer";
+  fab.style.background = bg;
+  fab.style.color = fg;
+  fab.style.border = `1px solid ${border}`;
+  fab.style.boxShadow = dark
+    ? "0 6px 16px rgba(0, 0, 0, 0.45)"
+    : "0 6px 16px rgba(0, 0, 0, 0.18)";
+}
+
+function syncRefreshFab() {
+  const fab = document.getElementById("fab-refresh-apps");
+  if (!fab) return;
+  const shouldShow = state.tab === "apps" && state.packages.length === 0;
+  fab.classList.toggle("hidden", !shouldShow);
+  styleFabToTheme();
+}
+
+function setupRefreshFab() {
+  const fab = document.getElementById("fab-refresh-apps");
+  if (!fab) return;
+
+  styleFabToTheme();
+
+  fab.addEventListener("click", async () => {
+    if (fab.classList.contains("loading")) return;
+    fab.classList.add("loading");
+    try {
+      await loadPackages(true);
+    } finally {
+      fab.classList.remove("loading");
+      syncRefreshFab();
+    }
+  });
+}
+
 async function switchTab(targetTab, direction = null) {
   if (!TABS_ORDER.includes(targetTab)) return;
   const prevIndex = TABS_ORDER.indexOf(state.tab);
@@ -209,6 +283,7 @@ async function switchTab(targetTab, direction = null) {
     searchBox.style.display = targetTab === "apps" ? "block" : "none";
   }
 
+  syncRefreshFab();
   await applyLang(state.lang);
 
   if (targetTab === "io") {
@@ -396,6 +471,7 @@ function applyAccentHsl(h, s) {
   const clampedSat = Math.max(38, Math.min(82, Math.round(s)));
   document.documentElement.style.setProperty("--accent-hue", String(clampedHue));
   document.documentElement.style.setProperty("--accent-sat", `${clampedSat}%`);
+  styleFabToTheme();
 }
 
 function parseColorToHsl(colorStr) {
@@ -1048,6 +1124,7 @@ function renderList() {
   });
 
   listEl.appendChild(fragment);
+  syncRefreshFab();
 }
 
 async function openAppSheet(app) {
@@ -1197,6 +1274,7 @@ function applyTheme(theme) {
   document.querySelectorAll("#theme-selector .seg-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.themeVal === theme);
   });
+  styleFabToTheme();
   detectSystemAccent().catch(() => {});
 }
 
@@ -1295,6 +1373,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     btn.classList.toggle("active", btn.dataset.langVal === state.lang);
   });
 
+  if (typeof window.matchMedia === "function") {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+      if (state.theme === "system") styleFabToTheme();
+    });
+  }
+
+  setupRefreshFab();
   setupImportExport();
   setupAuthorCard();
   setupPullToRefresh();
@@ -1304,12 +1389,4 @@ document.addEventListener("DOMContentLoaded", async () => {
   loadModuleVersion().catch(() => {});
   loadGithubAvatar().catch(() => {});
   await loadPackages();
-
-  if (state.packages.length === 0) {
-    setTimeout(() => {
-      if (state.tab === "apps" && state.packages.length === 0) {
-        loadPackages(true);
-      }
-    }, 600);
-  }
 });
