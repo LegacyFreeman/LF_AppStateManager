@@ -1,0 +1,133 @@
+name: Build and Release Module
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (optional, e.g. v1.2.0; empty = from module.prop)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve module directory and metadata
+        id: meta
+        run: |
+          set -euo pipefail
+
+          MODULE_DIR="LF_AppStateManager_v1.2.0"
+          PROP_FILE="${MODULE_DIR}/module.prop"
+          if [ ! -f "$PROP_FILE" ]; then
+            echo "Error: ${PROP_FILE} not found" >&2
+            exit 1
+          fi
+
+          MOD_ID=$(grep -E '^id=' "$PROP_FILE" | head -n1 | cut -d'=' -f2- | tr -d '\r' || true)
+          VERSION=$(grep -E '^version=' "$PROP_FILE" | head -n1 | cut -d'=' -f2- | tr -d '\r')
+          VERSION_CODE=$(grep -E '^versionCode=' "$PROP_FILE" | head -n1 | cut -d'=' -f2- | tr -d '\r')
+
+          if [ -z "$VERSION" ] || [ -z "$VERSION_CODE" ]; then
+            echo "Error: version or versionCode missing in $PROP_FILE" >&2
+            exit 1
+          fi
+
+          RAW_TAG="${{ inputs.tag }}"
+          if [ -n "$RAW_TAG" ]; then
+            TAG_NAME="$RAW_TAG"
+          else
+            TAG_NAME="v${VERSION#v}"
+          fi
+
+          if [[ "$TAG_NAME" != v* ]]; then
+            TAG_NAME="v${TAG_NAME}"
+          fi
+
+          SAFE_NAME="${MOD_ID:-LF_AppStateManager}"
+          ZIP_NAME="${SAFE_NAME}-${TAG_NAME}.zip"
+
+          echo "module_dir=$MODULE_DIR" >> "$GITHUB_OUTPUT"
+          echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Build module zip and SHA256 checksum
+        run: |
+          set -euo pipefail
+
+          mkdir -p dist
+          ZIP_PATH="$(pwd)/dist/${{ steps.meta.outputs.zip_name }}"
+
+          (
+            cd "${{ steps.meta.outputs.module_dir }}"
+            zip -r9 "$ZIP_PATH" . -x "*.DS_Store" -x "__MACOSX/*"
+          )
+
+          (
+            cd dist
+            sha256sum "${{ steps.meta.outputs.zip_name }}" > SHA256SUMS.txt
+          )
+
+          echo "Created $ZIP_PATH"
+          cat dist/SHA256SUMS.txt
+
+      - name: Generate update.json
+        run: |
+          set -euo pipefail
+
+          TAG_NAME="${{ steps.meta.outputs.tag_name }}"
+          ZIP_NAME="${{ steps.meta.outputs.zip_name }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          VERSION_CODE="${{ steps.meta.outputs.version_code }}"
+
+          jq -n \
+            --arg ver "$VERSION" \
+            --argjson code "$VERSION_CODE" \
+            --arg zip_url "https://github.com/LegacyFreeman/LF_AppStateManager/releases/download/${TAG_NAME}/${ZIP_NAME}" \
+            --arg changelog "https://raw.githubusercontent.com/LegacyFreeman/LF_AppStateManager/main/CHANGELOG.md" \
+            '{
+              version: $ver,
+              versionCode: $code,
+              zipUrl: $zip_url,
+              changelog: $changelog
+            }' > update.json
+
+          cat update.json
+
+      - name: Commit and push update.json to main
+        run: |
+          set -euo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add update.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(release): update update.json to ${{ steps.meta.outputs.version }}"
+            git push origin main
+          else
+            echo "update.json is already up to date"
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          target_commitish: main
+          name: "${{ steps.meta.outputs.tag_name }} (${{ steps.meta.outputs.version }})"
+          generate_release_notes: true
+          files: |
+            dist/${{ steps.meta.outputs.zip_name }}
+            dist/SHA256SUMS.txt
