@@ -1,5 +1,6 @@
 #!/system/bin/sh
-ui_print "- Установка App State Manager..."
-ui_print "- Настройка прав для WebUI..."
+ui_print "- Installing App State Manager..."
+ui_print "- Configuring WebUI permissions..."
 set_perm_recursive "$MODPATH/webroot" 0 0 0755 0644
-ui_print "- Готово! Откройте интерфейс модуля в менеджере."
+ui_print "- Done! Module interface in the manager."
+ui_print "- A reboot is required."
