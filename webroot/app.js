@@ -30,6 +30,7 @@ const FALLBACK_I18N = {
     state_enabled: "Вкл.",
     state_disabled: "Выкл.",
     loading: "Загрузка пакетов...",
+    pull_down_to_load: "Потяните вниз для загрузки списка приложений",
     ptr_pull: "Потяните для обновления",
     ptr_release: "Отпустите для обновления",
     ptr_refreshing: "Обновление...",
@@ -183,71 +184,34 @@ function isDarkThemeActive() {
     window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-function styleFabToTheme() {
-  const fab = document.getElementById("fab-refresh-apps");
-  if (!fab) return;
+function styleEmptyPullHint() {
+  const hint = document.getElementById("empty-pull-hint");
+  if (!hint) return;
 
   const rootStyle = getComputedStyle(document.documentElement);
   const hue = (rootStyle.getPropertyValue("--accent-hue") || "260").trim() || "260";
   const sat = (rootStyle.getPropertyValue("--accent-sat") || "55%").trim() || "55%";
   const dark = isDarkThemeActive();
 
-  const customPrimary = rootStyle.getPropertyValue("--primary").trim();
-  const customOnPrimary = rootStyle.getPropertyValue("--on-primary").trim();
-
-  const bg = customPrimary || (dark
-    ? `hsl(${hue}, ${sat}, 76%)`
-    : `hsl(${hue}, ${sat}, 38%)`);
-  const fg = customOnPrimary || (dark
-    ? `hsl(${hue}, ${sat}, 16%)`
-    : "#ffffff");
-  const border = dark
-    ? `hsla(${hue}, ${sat}, 86%, 0.22)`
-    : `hsla(${hue}, ${sat}, 28%, 0.18)`;
-
-  fab.style.position = "fixed";
-  fab.style.right = "20px";
-  fab.style.bottom = "96px";
-  fab.style.zIndex = "25";
-  fab.style.width = "48px";
-  fab.style.height = "48px";
-  fab.style.borderRadius = "16px";
-  fab.style.display = fab.classList.contains("hidden") ? "none" : "inline-flex";
-  fab.style.alignItems = "center";
-  fab.style.justifyContent = "center";
-  fab.style.cursor = "pointer";
-  fab.style.background = bg;
-  fab.style.color = fg;
-  fab.style.border = `1px solid ${border}`;
-  fab.style.boxShadow = dark
-    ? "0 6px 16px rgba(0, 0, 0, 0.45)"
-    : "0 6px 16px rgba(0, 0, 0, 0.18)";
+  hint.style.background = dark
+    ? `hsla(${hue}, ${sat}, 22%, 0.92)`
+    : `hsla(${hue}, ${sat}, 94%, 0.96)`;
+  hint.style.color = dark
+    ? `hsl(${hue}, ${sat}, 88%)`
+    : `hsl(${hue}, ${sat}, 24%)`;
+  hint.style.border = dark
+    ? `1px solid hsla(${hue}, ${sat}, 70%, 0.24)`
+    : `1px solid hsla(${hue}, ${sat}, 45%, 0.22)`;
 }
 
-function syncRefreshFab() {
-  const fab = document.getElementById("fab-refresh-apps");
-  if (!fab) return;
+function syncEmptyPullHint() {
+  const hint = document.getElementById("empty-pull-hint");
+  if (!hint) return;
+  const dict = getDict();
+  hint.textContent = dict.pull_down_to_load;
   const shouldShow = state.tab === "apps" && state.packages.length === 0;
-  fab.classList.toggle("hidden", !shouldShow);
-  styleFabToTheme();
-}
-
-function setupRefreshFab() {
-  const fab = document.getElementById("fab-refresh-apps");
-  if (!fab) return;
-
-  styleFabToTheme();
-
-  fab.addEventListener("click", async () => {
-    if (fab.classList.contains("loading")) return;
-    fab.classList.add("loading");
-    try {
-      await loadPackages(true);
-    } finally {
-      fab.classList.remove("loading");
-      syncRefreshFab();
-    }
-  });
+  hint.classList.toggle("hidden", !shouldShow);
+  styleEmptyPullHint();
 }
 
 async function switchTab(targetTab, direction = null) {
@@ -283,7 +247,7 @@ async function switchTab(targetTab, direction = null) {
     searchBox.style.display = targetTab === "apps" ? "block" : "none";
   }
 
-  syncRefreshFab();
+  syncEmptyPullHint();
   await applyLang(state.lang);
 
   if (targetTab === "io") {
@@ -471,7 +435,7 @@ function applyAccentHsl(h, s) {
   const clampedSat = Math.max(38, Math.min(82, Math.round(s)));
   document.documentElement.style.setProperty("--accent-hue", String(clampedHue));
   document.documentElement.style.setProperty("--accent-sat", `${clampedSat}%`);
-  styleFabToTheme();
+  styleEmptyPullHint();
 }
 
 function parseColorToHsl(colorStr) {
@@ -1124,7 +1088,7 @@ function renderList() {
   });
 
   listEl.appendChild(fragment);
-  syncRefreshFab();
+  syncEmptyPullHint();
 }
 
 async function openAppSheet(app) {
@@ -1274,7 +1238,7 @@ function applyTheme(theme) {
   document.querySelectorAll("#theme-selector .seg-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.themeVal === theme);
   });
-  styleFabToTheme();
+  styleEmptyPullHint();
   detectSystemAccent().catch(() => {});
 }
 
@@ -1375,11 +1339,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   if (typeof window.matchMedia === "function") {
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      if (state.theme === "system") styleFabToTheme();
+      if (state.theme === "system") styleEmptyPullHint();
     });
   }
 
-  setupRefreshFab();
   setupImportExport();
   setupAuthorCard();
   setupPullToRefresh();
