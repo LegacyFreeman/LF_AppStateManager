@@ -35,9 +35,18 @@ jobs:
           set -euo pipefail
           cd repo
 
-          MODULE_DIR="lf_asm"
-          if [ ! -f "${MODULE_DIR}/module.prop" ]; then
-            FOUND_PROP=$(find . -maxdepth 2 -name "module.prop" -not -path "./.git/*" | head -n1 || true)
+          MODULE_DIR="."
+          if [ ! -f "./module.prop" ]; then
+            for candidate in "lf_asm" "LF_AppStateManager_v1.2.0" "module"; do
+              if [ -f "${candidate}/module.prop" ]; then
+                MODULE_DIR="$candidate"
+                break
+              fi
+            done
+          fi
+
+          if [ "$MODULE_DIR" = "." ] && [ ! -f "./module.prop" ]; then
+            FOUND_PROP=$(find . -maxdepth 2 -name "module.prop" -not -path "./.git/*" -not -path "./.github/*" | head -n1 || true)
             if [ -n "$FOUND_PROP" ]; then
               MODULE_DIR="$(dirname "$FOUND_PROP" | sed 's|^\./||')"
             else
@@ -83,10 +92,22 @@ jobs:
 
           mkdir -p dist
           ZIP_PATH="$(pwd)/dist/${{ steps.meta.outputs.zip_name }}"
+          SRC_DIR="repo/${{ steps.meta.outputs.module_dir }}"
 
           (
-            cd "repo/${{ steps.meta.outputs.module_dir }}"
-            zip -r9 "$ZIP_PATH" . -x "*.DS_Store" -x "__MACOSX/*"
+            cd "$SRC_DIR"
+            TARGETS=()
+            for item in module.prop customize.sh service.sh post-fs-data.sh action.sh webroot system; do
+              [ -e "$item" ] && TARGETS+=("$item")
+            done
+
+            if [ ${#TARGETS[@]} -eq 0 ]; then
+              echo "Error: no module files found to pack in $SRC_DIR" >&2
+              exit 1
+            fi
+
+            zip -r9 "$ZIP_PATH" "${TARGETS[@]}" \
+              -x "*.DS_Store" "__MACOSX/*" "*.git/*" ".git/*" "*.github/*" ".github/*"
           )
 
           (
@@ -94,7 +115,8 @@ jobs:
             sha256sum "${{ steps.meta.outputs.zip_name }}" > SHA256SUMS.txt
           )
 
-          echo "Created $ZIP_PATH"
+          echo "Archive contents:"
+          unzip -l "$ZIP_PATH"
           cat dist/SHA256SUMS.txt
 
       - name: Generate update.json and push to main
