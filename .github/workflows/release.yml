@@ -36,12 +36,17 @@ jobs:
           cd repo
 
           MODULE_DIR="lf_asm"
-          PROP_FILE="${MODULE_DIR}/module.prop"
-          if [ ! -f "$PROP_FILE" ]; then
-            echo "Error: ${PROP_FILE} not found" >&2
-            exit 1
+          if [ ! -f "${MODULE_DIR}/module.prop" ]; then
+            FOUND_PROP=$(find . -maxdepth 2 -name "module.prop" -not -path "./.git/*" | head -n1 || true)
+            if [ -n "$FOUND_PROP" ]; then
+              MODULE_DIR="$(dirname "$FOUND_PROP" | sed 's|^\./||')"
+            else
+              echo "Error: module.prop not found in repository" >&2
+              exit 1
+            fi
           fi
 
+          PROP_FILE="${MODULE_DIR}/module.prop"
           MOD_ID=$(grep -E '^id=' "$PROP_FILE" | head -n1 | cut -d'=' -f2- | tr -d '\r' || true)
           VERSION=$(grep -E '^version=' "$PROP_FILE" | head -n1 | cut -d'=' -f2- | tr -d '\r')
           VERSION_CODE=$(grep -E '^versionCode=' "$PROP_FILE" | head -n1 | cut -d'=' -f2- | tr -d '\r')
@@ -62,9 +67,10 @@ jobs:
             TAG_NAME="v${TAG_NAME}"
           fi
 
-          SAFE_NAME="${MOD_ID:-LF_AppStateManager}"
+          SAFE_NAME="${MOD_ID:-lf_asm}"
           ZIP_NAME="${SAFE_NAME}-${TAG_NAME}.zip"
 
+          echo "Using module directory: $MODULE_DIR"
           echo "module_dir=$MODULE_DIR" >> "$GITHUB_OUTPUT"
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
