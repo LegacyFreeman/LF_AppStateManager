@@ -51,5 +51,6 @@ fi
 ui_print "$(m "- Installing LF AppStateManager..." "- Установка LF AppStateManager..." "- 正在安装 LF AppStateManager...")"
 ui_print "$(m "- Configuring WebUI permissions..." "- Настройка прав для WebUI..." "- 正在配置 WebUI 权限...")"
 set_perm_recursive "$MODPATH/webroot" 0 0 0755 0644
-ui_print "$(m "- Done! Module interface in the manager." "- Готово! Интерфейс модуля в менеджере." "- 完成！请在管理器中打开模块界面。")"
+ui_print "$(m "- Installation complete!" "- Установка завершена!" "- 安装完成！")"
+ui_print "$(m "- App management will be available in WebUI." "- Управление приложениями будет доступно в WebUI." "- 应用管理将在 WebUI 中提供。")"
 ui_print "$(m "- A reboot is required." "- Требуется перезагрузка." "- 需要重启设备。")"
