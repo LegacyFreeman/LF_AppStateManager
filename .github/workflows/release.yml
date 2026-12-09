@@ -35,7 +35,7 @@ jobs:
           set -euo pipefail
           cd repo
 
-          MODULE_DIR="LF_AppStateManager_v1.2.0"
+          MODULE_DIR="lf_asm"
           PROP_FILE="${MODULE_DIR}/module.prop"
           if [ ! -f "$PROP_FILE" ]; then
             echo "Error: ${PROP_FILE} not found" >&2
