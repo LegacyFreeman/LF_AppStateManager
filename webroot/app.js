@@ -3,7 +3,8 @@ const GITHUB_URL = "https://github.com/LegacyFreeman";
 const GITHUB_AVATAR_URL = "https://github.com/LegacyFreeman.png?size=200";
 const AVATAR_CACHE_KEY = "ksu_github_avatar_data_url";
 const TABS_ORDER = ["apps", "io", "settings"];
-const SUPPORTED_LANGS = ["ru", "en", "zh"];
+const SUPPORTED_LANGS = ["system", "ru", "en", "zh"];
+const EXPLICIT_LANGS = ["ru", "en", "zh"];
 
 const FALLBACK_ICON =
   "data:image/svg+xml;utf8," +
@@ -49,9 +50,10 @@ const FALLBACK_I18N = {
     theme_dark: "Темная",
     theme_light: "Светлая",
     lang_title: "Язык интерфейса",
+    lang_system: "Системный",
     lang_ru: "Русский",
     lang_en: "English",
-    lang_zh: "Китайский",
+    lang_zh: "简体中文",
     author_bio:
       "Разработка кастомных ядер Linux/Android, модификация ROM и утилит для экосистемы KernelSU, настройка сетевой маршрутизации и инструментов автоматизации.",
     btn_open_github: "Открыть GitHub",
@@ -104,6 +106,7 @@ const FALLBACK_I18N = {
     theme_dark: "Dark",
     theme_light: "Light",
     lang_title: "Language",
+    lang_system: "System",
     lang_ru: "Russian",
     lang_en: "English",
     lang_zh: "Chinese",
@@ -159,6 +162,7 @@ const FALLBACK_I18N = {
     theme_dark: "深色",
     theme_light: "浅色",
     lang_title: "界面语言",
+    lang_system: "跟随系统",
     lang_ru: "Русский",
     lang_en: "English",
     lang_zh: "简体中文",
@@ -182,32 +186,55 @@ const FALLBACK_I18N = {
   }
 };
 
-function resolveLangCode(raw) {
-  const code = String(raw || "").trim().toLowerCase();
-  return SUPPORTED_LANGS.includes(code) ? code : "ru";
+function detectSystemLang() {
+  const navLangs = Array.isArray(navigator.languages) && navigator.languages.length
+    ? navigator.languages
+    : [navigator.language || "ru"];
+  for (const raw of navLangs) {
+    const shortCode = String(raw || "").trim().toLowerCase().split(/[-_]/)[0];
+    if (EXPLICIT_LANGS.includes(shortCode)) return shortCode;
+  }
+  return "ru";
 }
 
-function getDict(lang = state.lang) {
-  const code = resolveLangCode(lang);
+function resolveLangPreference(raw) {
+  const code = String(raw || "").trim().toLowerCase();
+  return SUPPORTED_LANGS.includes(code) ? code : "system";
+}
+
+function resolveEffectiveLang(prefOrLang) {
+  const pref = resolveLangPreference(prefOrLang);
+  return pref === "system" ? detectSystemLang() : pref;
+}
+
+function getDict(langPref = state.lang) {
+  const code = resolveEffectiveLang(langPref);
   return i18n[code] || FALLBACK_I18N[code] || FALLBACK_I18N.ru;
 }
 
-async function loadLangDict(lang) {
-  const code = resolveLangCode(lang);
+async function loadLangDict(langPref) {
+  const code = resolveEffectiveLang(langPref);
   if (i18n[code]) return i18n[code];
 
+  const base = FALLBACK_I18N[code] || FALLBACK_I18N.ru;
   try {
-    const res = await fetch(`./lang/${code}.json`, { cache: "no-store" });
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 800) : null;
+    const res = await fetch(`./lang/${code}.json`, {
+      cache: "no-store",
+      signal: controller ? controller.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const formatted = {};
     Object.entries(data || {}).forEach(([k, v]) => {
       formatted[k] = typeof v === "string" ? v.replaceAll("{path}", EXPORT_FILE_PATH) : v;
     });
-    i18n[code] = { ...FALLBACK_I18N[code], ...formatted };
+    i18n[code] = { ...base, ...formatted };
     return i18n[code];
   } catch (_) {
-    i18n[code] = FALLBACK_I18N[code] || FALLBACK_I18N.ru;
+    i18n[code] = base;
     return i18n[code];
   }
 }
@@ -218,7 +245,7 @@ let state = {
   statusFilter: "all",
   search: "",
   theme: localStorage.getItem("theme") || "system",
-  lang: resolveLangCode(localStorage.getItem("lang")),
+  lang: resolveLangPreference(localStorage.getItem("lang")),
   packages: [],
   selectedApp: null,
   disabledStats: { user: 0, system: 0, total: 0 }
@@ -231,13 +258,19 @@ function execShell(cmd) {
       return;
     }
     const cb = `cb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+    const timer = setTimeout(() => {
+      delete window[cb];
+      resolve({ errno: 1, stdout: "", stderr: "timeout" });
+    }, 3000);
     window[cb] = (errno, stdout, stderr) => {
+      clearTimeout(timer);
       delete window[cb];
       resolve({ errno, stdout: stdout || "", stderr: stderr || "" });
     };
     try {
       ksu.exec(cmd, "{}", cb);
     } catch (_) {
+      clearTimeout(timer);
       delete window[cb];
       resolve({ errno: 1, stdout: "", stderr: "exec error" });
     }
@@ -272,8 +305,10 @@ async function switchTab(targetTab, direction = null) {
     targetView.classList.add(slideDir === "right" ? "slide-from-right" : "slide-from-left");
   }
 
-  document.querySelector(".search-box").style.display =
-    targetTab === "apps" ? "block" : "none";
+  const searchBox = document.querySelector(".search-box");
+  if (searchBox) {
+    searchBox.style.display = targetTab === "apps" ? "block" : "none";
+  }
 
   await applyLang(state.lang);
 
@@ -289,7 +324,7 @@ function setupSwipeNavigation() {
 
   document.addEventListener("touchstart", (e) => {
     if (e.touches.length !== 1) return;
-    if (document.getElementById("sheet-backdrop").classList.contains("open")) return;
+    if (document.getElementById("sheet-backdrop")?.classList.contains("open")) return;
     if (e.target.closest(".chips-row, .m3-switch, .bottom-nav, input")) return;
 
     startX = e.touches[0].clientX;
@@ -620,19 +655,8 @@ async function fetchIconsForPackages(pkgNames) {
           result[pkg] = src;
           iconCache.set(pkg, src);
         });
-      } catch (_) {
-        for (const pkg of slice) {
-          try {
-            const singleRaw = ksu.getPackagesIcons(JSON.stringify([pkg]), 96);
-            const singleParsed = typeof singleRaw === "string" ? JSON.parse(singleRaw) : singleRaw;
-            const singleMap = extractIconsMap(singleParsed);
-            if (singleMap[pkg]) {
-              result[pkg] = singleMap[pkg];
-              iconCache.set(pkg, singleMap[pkg]);
-            }
-          } catch (_) {}
-        }
-      }
+      } catch (_) {}
+      await new Promise((r) => setTimeout(r, 0));
     }
   }
 
@@ -674,32 +698,34 @@ async function loadPackages(isSilentRefresh = false) {
     if (listEl) listEl.innerHTML = "";
   }
 
-  await new Promise((r) => setTimeout(r, 30));
+  await new Promise((r) => setTimeout(r, 20));
 
+  let pkgNames = [];
   try {
     const disabledSet = await getDisabledPackagesSet();
+    const effectiveLang = resolveEffectiveLang(state.lang);
 
     if (typeof ksu !== "undefined" && typeof ksu.listPackages === "function") {
       const rawList = ksu.listPackages(state.appType);
-      const pkgNames = JSON.parse(rawList || "[]");
+      const parsedList = typeof rawList === "string" ? JSON.parse(rawList || "[]") : rawList;
+      pkgNames = Array.isArray(parsedList) ? parsedList : [];
 
       if (!pkgNames.length) {
         state.packages = [];
       } else {
         let infoList = [];
         if (typeof ksu.getPackagesInfo === "function") {
-          const infoRaw = ksu.getPackagesInfo(JSON.stringify(pkgNames));
-          infoList = JSON.parse(infoRaw || "[]");
+          try {
+            const infoRaw = ksu.getPackagesInfo(JSON.stringify(pkgNames));
+            const parsedInfo = typeof infoRaw === "string" ? JSON.parse(infoRaw || "[]") : infoRaw;
+            if (Array.isArray(parsedInfo)) infoList = parsedInfo;
+          } catch (_) {}
         }
 
         const infoMap = {};
-        if (Array.isArray(infoList)) {
-          infoList.forEach((item) => {
-            if (item && item.packageName) infoMap[item.packageName] = item;
-          });
-        }
-
-        const iconsMap = await fetchIconsForPackages(pkgNames);
+        infoList.forEach((item) => {
+          if (item && item.packageName) infoMap[item.packageName] = item;
+        });
 
         state.packages = pkgNames
           .map((pkg) => {
@@ -708,10 +734,10 @@ async function loadPackages(isSilentRefresh = false) {
               packageName: pkg,
               appLabel: info.appLabel || pkg,
               isEnabled: resolveEnabledState(pkg, info, disabledSet),
-              icon: iconsMap[pkg] || FALLBACK_ICON
+              icon: iconCache.get(pkg) || `ksu://icon/${pkg}`
             };
           })
-          .sort((a, b) => a.appLabel.localeCompare(b.appLabel, state.lang));
+          .sort((a, b) => a.appLabel.localeCompare(b.appLabel, effectiveLang));
       }
     } else {
       state.packages = [
@@ -721,12 +747,29 @@ async function loadPackages(isSilentRefresh = false) {
       ];
     }
   } catch (e) {
-    console.error(e);
+    console.error("loadPackages error:", e);
     state.packages = [];
   } finally {
     loader?.classList.add("hidden");
     renderList();
-    refreshDisabledStats();
+    refreshDisabledStats().catch(() => {});
+  }
+
+  if (pkgNames.length > 0) {
+    fetchIconsForPackages(pkgNames)
+      .then((iconsMap) => {
+        let changed = false;
+        state.packages.forEach((app) => {
+          if (iconsMap[app.packageName] && app.icon !== iconsMap[app.packageName]) {
+            app.icon = iconsMap[app.packageName];
+            changed = true;
+          }
+        });
+        if (changed && state.tab === "apps") {
+          renderList();
+        }
+      })
+      .catch(() => {});
   }
 }
 
@@ -737,8 +780,10 @@ async function getDisabledByType() {
 
   if (typeof ksu !== "undefined" && typeof ksu.listPackages === "function") {
     try {
-      userPkgs = JSON.parse(ksu.listPackages("user") || "[]");
-      systemPkgs = JSON.parse(ksu.listPackages("system") || "[]");
+      const uRaw = ksu.listPackages("user");
+      const sRaw = ksu.listPackages("system");
+      userPkgs = Array.isArray(uRaw) ? uRaw : JSON.parse(uRaw || "[]");
+      systemPkgs = Array.isArray(sRaw) ? sRaw : JSON.parse(sRaw || "[]");
     } catch (_) {}
   } else {
     userPkgs = ["com.example.disabled"];
@@ -773,16 +818,19 @@ async function refreshDisabledStats() {
     system: data.system.length,
     total: data.total
   };
-  document.getElementById("stat-disabled-user").textContent = String(state.disabledStats.user);
-  document.getElementById("stat-disabled-system").textContent = String(state.disabledStats.system);
-  document.getElementById("stat-disabled-total").textContent = String(state.disabledStats.total);
+  const uEl = document.getElementById("stat-disabled-user");
+  const sEl = document.getElementById("stat-disabled-system");
+  const tEl = document.getElementById("stat-disabled-total");
+  if (uEl) uEl.textContent = String(state.disabledStats.user);
+  if (sEl) sEl.textContent = String(state.disabledStats.system);
+  if (tEl) tEl.textContent = String(state.disabledStats.total);
   updateNavBadge(state.disabledStats.total);
   return data;
 }
 
 function getSelectedIoScope() {
-  const includeUser = document.getElementById("io-check-user").checked;
-  const includeSystem = document.getElementById("io-check-system").checked;
+  const includeUser = Boolean(document.getElementById("io-check-user")?.checked);
+  const includeSystem = Boolean(document.getElementById("io-check-system")?.checked);
   return { includeUser, includeSystem };
 }
 
@@ -846,7 +894,8 @@ async function applyImportedTxt(rawText) {
   let systemSet = new Set();
   if (typeof ksu !== "undefined" && typeof ksu.listPackages === "function") {
     try {
-      const sysArr = JSON.parse(ksu.listPackages("system") || "[]");
+      const rawSys = ksu.listPackages("system");
+      const sysArr = Array.isArray(rawSys) ? rawSys : JSON.parse(rawSys || "[]");
       systemSet = new Set(sysArr);
     } catch (_) {}
   }
@@ -909,9 +958,9 @@ async function applyImportedTxt(rawText) {
 function setupImportExport() {
   const fileInput = document.getElementById("import-file-input");
 
-  document.getElementById("btn-export-txt").addEventListener("click", exportDisabledToTxt);
+  document.getElementById("btn-export-txt")?.addEventListener("click", exportDisabledToTxt);
 
-  document.getElementById("btn-import-txt").addEventListener("click", async () => {
+  document.getElementById("btn-import-txt")?.addEventListener("click", async () => {
     const dict = getDict();
     const { includeUser, includeSystem } = getSelectedIoScope();
     if (!includeUser && !includeSystem) {
@@ -926,11 +975,13 @@ function setupImportExport() {
         return;
       }
     }
-    fileInput.value = "";
-    fileInput.click();
+    if (fileInput) {
+      fileInput.value = "";
+      fileInput.click();
+    }
   });
 
-  fileInput.addEventListener("change", async (e) => {
+  fileInput?.addEventListener("change", async (e) => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
     const text = await file.text();
@@ -973,6 +1024,8 @@ function updateChipCounts(appsPool) {
 
 function renderList() {
   const listEl = document.getElementById("app-list");
+  if (!listEl) return;
+
   const query = state.search.toLowerCase().trim();
 
   const searchFiltered = state.packages.filter((app) => {
@@ -1175,7 +1228,7 @@ async function openAppSheet(app) {
 }
 
 function closeAppSheet() {
-  document.getElementById("sheet-backdrop").classList.remove("open");
+  document.getElementById("sheet-backdrop")?.classList.remove("open");
   state.selectedApp = null;
 }
 
@@ -1189,6 +1242,8 @@ function formatKb(kb) {
 function setupPullToRefresh() {
   const ptr = document.getElementById("ptr-indicator");
   const ptrText = document.getElementById("ptr-text");
+  if (!ptr || !ptrText) return;
+
   let startY = 0;
   let pulling = false;
   let isRefreshing = false;
@@ -1242,14 +1297,17 @@ function applyTheme(theme) {
   document.querySelectorAll("#theme-selector .seg-btn").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.themeVal === theme);
   });
-  detectSystemAccent();
+  detectSystemAccent().catch(() => {});
 }
 
-async function applyLang(lang) {
-  const code = resolveLangCode(lang);
-  state.lang = code;
-  localStorage.setItem("lang", code);
-  const dict = await loadLangDict(code);
+async function applyLang(langPref) {
+  const pref = resolveLangPreference(langPref);
+  const effectiveCode = resolveEffectiveLang(pref);
+  state.lang = pref;
+  localStorage.setItem("lang", pref);
+  document.documentElement.setAttribute("lang", effectiveCode);
+
+  const dict = await loadLangDict(pref);
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.dataset.i18n;
@@ -1266,19 +1324,21 @@ async function applyLang(lang) {
     io: dict.tab_io,
     settings: dict.tab_settings
   };
-  document.getElementById("header-title").textContent = titleMap[state.tab] || dict.tab_apps;
+  const headerEl = document.getElementById("header-title");
+  if (headerEl) {
+    headerEl.textContent = titleMap[state.tab] || dict.tab_apps;
+  }
 
   document.querySelectorAll("#lang-selector .lang-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.langVal === code);
+    btn.classList.toggle("active", btn.dataset.langVal === pref);
   });
 
-  if (state.packages.length > 0) {
-    renderList();
-  }
+  renderList();
 }
 
 function showSnackbar(text) {
   const sb = document.getElementById("snackbar");
+  if (!sb) return;
   sb.textContent = text;
   sb.classList.add("show");
   clearTimeout(sb._timer);
@@ -1317,12 +1377,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
-  document.getElementById("search-input").addEventListener("input", (e) => {
+  document.getElementById("search-input")?.addEventListener("input", (e) => {
     state.search = e.target.value;
     renderList();
   });
 
-  document.getElementById("sheet-backdrop").addEventListener("click", (e) => {
+  document.getElementById("sheet-backdrop")?.addEventListener("click", (e) => {
     if (e.target.id === "sheet-backdrop") closeAppSheet();
   });
 
@@ -1341,12 +1401,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupSwipeNavigation();
   applyTheme(state.theme);
   await applyLang(state.lang);
-  loadModuleVersion();
-  loadGithubAvatar();
+  loadModuleVersion().catch(() => {});
+  loadGithubAvatar().catch(() => {});
   await loadPackages();
 });
-```[cite: 7]
-
-### Проверка
-1. Замени `app.js` на этот вариант и откройте WebUI.
-2. **Как проверить:** спиннер должен исчезнуть после загрузки пакетов, список приложений отрисуется в `#app-list`, а кнопки в `#lang-selector` переключат язык и подсветят активную капсулу.
