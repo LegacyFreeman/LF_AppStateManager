@@ -51,6 +51,11 @@
 
 ---
 
+| 应用列表 | 导入 / 导出（`LF_ASM_disabled_apps.txt`） | 设置（主题、语言、作者卡片）|
+|:---:|:---:|:---:|
+| ![Home](docs/screenshots/photo_2026-12-10_08-28-18.jpg) | ![Export_import](docs/screenshots/photo_2026-12-10_08-28-15.jpg) | ![Settings](docs/screenshots/photo_2026-12-10_08-28-12.jpg)
+---
+
 ## 环境要求与安装
 
 ### 环境要求
