@@ -43,12 +43,11 @@ In the WebUI, you can toggle `user` and `system` package states, filter apps by 
 
 ## Screenshots
 
-> Section prepared for interface and command output screenshots.
+> Section UI and CLI screenshots later.
 
-- *Apps View* — `[add screenshot later]`
-- *Import / Export (`LF_ASM_disabled_apps.txt`)* — `[add screenshot later]`
-- *Settings (theme, language, author card)* — `[add screenshot later]`
-
+| Apps View | Import / Export (`LF_ASM_disabled_apps.txt`) | Settings (theme, language, author card) |
+|:---:|:---:|:---:|
+| ![Home](docs/screenshots/photo_2026-12-10_08-28-08.jpg) | ![Export_import](docs/screenshots/photo_2026-12-10_08-28-04.jpg) | ![Settings](docs/screenshots/photo_2026-12-10_08-28-00.jpg)
 ---
 
 ## Requirements and Installation
