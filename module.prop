@@ -1,7 +1,7 @@
 id=lf_asm
 name=LF AppStateManager
-version=v1.3.0
-versionCode=130
+version=v1.3.1
+versionCode=131
 author=LegacyFreeman
 description=Manage user and system app states, TXT import/export, and quick actions via WebUI.
 updateJson=https://raw.githubusercontent.com/LegacyFreeman/LF_AppStateManager/refs/heads/main/update.json
