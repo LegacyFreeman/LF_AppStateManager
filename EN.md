@@ -1,40 +1,72 @@
-[Русский](./README.md) | **English** | [简体中文](./ZH.md)
+[Русский](./README.md) | **English** | [中文](./ZH.md)
 
 # LF AppStateManager
 
-A **KernelSU** ecosystem module (compatible with **KernelSU-Next** and **BakaSU**) providing a clean WebUI to manage user and system app states, import/export disabled package lists, and perform quick actions on apps.
+**LF AppStateManager** is a module for the **KernelSU** ecosystem (compatible with **KernelSU-Next** and **BakaSU**) that provides a clean WebUI to manage user and system app states, import/export disabled package lists, and perform quick actions on apps.
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Screenshots](#screenshots)
+- [Requirements and Installation](#requirements-and-installation)
+- [License](#license)
+
+---
+
+## Overview
+
+The module deploys the web interface in `webroot/` with theme support, localization dictionaries, and the `customize.sh` installer script.
+
+In the WebUI, you can toggle `user` and `system` package states, filter apps by name, package name, and status, open the long-press action sheet, and import or export disabled package lists as TXT.
 
 ---
 
 ## Key Features
 
-* **App State Management:** toggle user (`user`) and system (`system`) packages on or off with live counters and badge updates.
-* **Search & Filtering:** search by app name or package name, switch between user and system apps, and filter by state (`All`, `Enabled`, `Disabled`).
-* **App Bottom Sheet (Long Press):** inspect estimated app and data size, clear data, clear cache, uninstall user apps (`pm uninstall --user 0`), or force-stop system apps (`am force-stop`).
-* **TXT Import & Export:** export and import disabled package lists via `/sdcard/Download/LF_ASM_disabled_apps.txt` with scope selection (`User` / `System`).
-* **List Refresh:** pull-to-refresh gesture with an empty-state hint above the navigation bar when no packages are displayed.
-* **Themes & Languages:** system, dark, and light theme support with accent adaptation, plus interface language switching (`System`, `Russian`, `English`, `Chinese`).
+- **App State Management**: toggle user (`user`) and system (`system`) packages on or off with live counters and badge updates.
+- **Search and Filtering**:
+  - search by app name or package name;
+  - switch between user and system apps;
+  - filter by state (`All`, `Enabled`, `Disabled`).
+- **Long-Press Action Sheet**: inspect estimated app and data size, clear data, clear cache, uninstall user apps (`pm uninstall --user 0`), or force-stop system apps (`am force-stop`).
+- **TXT Import and Export**: export and import disabled package lists via `/sdcard/Download/LF_ASM_disabled_apps.txt` with scope selection (`User` / `System`).
+- **List Refresh and Empty State**: pull-to-refresh gesture with a clean text hint above the navigation bar when no packages are displayed.
+- **WebUI (`index.html`, `app.js`, `style.css`)**:
+  - tabs for apps, import/export, and settings;
+  - system, dark, and light theme support with accent adaptation.
+- **Multi-Language Support (`RU` / `EN` / `ZH`)**: localized installer output in `customize.sh`, automatic `description` updates in `module.prop`, and WebUI dictionaries (`webroot/lang/ru.json`, `webroot/lang/en.json`, `webroot/lang/zh.json`) with system locale detection and fallback to `en`.
 
 ---
 
 ## Screenshots
 
-> Screenshot placeholders — add your images and update the paths below.
+> Section prepared for interface and command output screenshots.
 
-| Apps View | Import / Export | Settings |
-| :---: | :---: | :---: |
-| ![Apps View](./screenshots/apps.png) | ![Import / Export](./screenshots/io.png) | ![Settings](./screenshots/settings.png) |
+- *Apps View* — `[add screenshot later]`
+- *Import / Export (`LF_ASM_disabled_apps.txt`)* — `[add screenshot later]`
+- *Settings (theme, language, author card)* — `[add screenshot later]`
 
 ---
 
-## Requirements & Installation
+## Requirements and Installation
 
-1. **KernelSU** or a compatible root manager with WebUI support.
-2. Flash the module zip and launch its WebUI.
-3. Optionally place translation dictionaries under `./lang/` (`ru.json`, `en.json`, `zh.json`).
+### Requirements
+
+- Root access and **KernelSU** (or a compatible module manager supporting `webroot` and `customize.sh`).
+- Translation dictionaries in `webroot/lang/` (`ru.json`, `en.json`, `zh.json`).
+
+### Installation
+
+1. Download the **LF AppStateManager** module ZIP archive.
+2. Flash the module in your module manager and wait for `customize.sh` to finish.
+3. Reboot the device if required.
+4. Open the module WebUI in the manager to manage apps.
 
 ---
 
 ## License
 
-Specify your repository license here (for example, **GPL-3.0** or **MIT**) and include a `LICENSE` file in the project root.
+Specify your repository license here (for example, **MIT** or **GPL-3.0**) and include the [LICENSE](LICENSE) file in the project root.
