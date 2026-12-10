@@ -18,66 +18,6 @@ const FALLBACK_ICON =
 const iconCache = new Map();
 const i18n = {};
 
-const FALLBACK_I18N = {
-  ru: {
-    tab_apps: "LF AppStateManager",
-    tab_io: "Импорт/Экспорт",
-    tab_settings: "Настройки",
-    nav_apps: "Приложения",
-    nav_io: "Импорт/Экспорт",
-    nav_settings: "Настройки",
-    search_hint: "Поиск по имени или пакету...",
-    type_user: "Пользовательские",
-    type_system: "Системные",
-    state_all: "Все",
-    state_enabled: "Вкл.",
-    state_disabled: "Выкл.",
-    loading: "Загрузка пакетов...",
-    pull_down_to_load: "Потяните вниз для загрузки списка приложений",
-    ptr_pull: "Потяните для обновления",
-    ptr_release: "Отпустите для обновления",
-    ptr_refreshing: "Обновление...",
-    stats_disabled_title: "Отключенные приложения",
-    stat_user: "Пользовательских:",
-    stat_system: "Системных:",
-    stat_total: "Всего:",
-    io_scope_title: "Выбор типов для импорта и экспорта",
-    btn_export_txt: "Экспорт в TXT",
-    btn_import_txt: "Импорт из TXT",
-    io_file_hint: `Файл экспорта: ${EXPORT_FILE_PATH}`,
-    msg_select_scope: "Выберите хотя бы один тип: Пользовательские или Системные",
-    msg_exported: "Экспортировано в ",
-    msg_imported: "Импортировано и отключено пакетов: ",
-    msg_file_empty: "Файл пуст или не содержит подходящих пакетов",
-    theme_title: "Тема оформления",
-    theme_system: "Системная",
-    theme_dark: "Темная",
-    theme_light: "Светлая",
-    lang_title: "Язык интерфейса",
-    lang_system: "Системный",
-    lang_ru: "Русский",
-    lang_en: "English",
-    lang_zh: "简体中文",
-    author_bio:
-      "Разработка кастомных ядер Linux/Android, модификация ROM и утилит для экосистемы KernelSU, настройка сетевой маршрутизации и инструментов автоматизации.",
-    btn_open_github: "Открыть GitHub",
-    module_version_prefix: "Версия модуля:",
-    msg_enabled: "Включено: ",
-    msg_disabled: "Выключено: ",
-    msg_error: "Ошибка выполнения команды",
-    size_calc: "Подсчет размера...",
-    size_label: "Размер: ",
-    act_clear_data: "Очистить данные",
-    act_clear_cache: "Очистить кеш",
-    act_uninstall: "Удалить приложение",
-    act_force_stop: "Остановить приложение",
-    done_clear_data: "Данные очищены",
-    done_clear_cache: "Кеш очищен",
-    done_uninstall: "Приложение удалено",
-    done_force_stop: "Приложение остановлено"
-  }
-};
-
 function detectSystemLang() {
   const navLangs = Array.isArray(navigator.languages) && navigator.languages.length
     ? navigator.languages
@@ -101,14 +41,21 @@ function resolveEffectiveLang(prefOrLang) {
 
 function getDict(langPref = state.lang) {
   const code = resolveEffectiveLang(langPref);
-  return i18n[code] || FALLBACK_I18N.ru;
+  return i18n[code] || i18n.ru || i18n.en || {};
+}
+
+function tr(key, fallback = "") {
+  const dict = getDict();
+  if (dict && Object.prototype.hasOwnProperty.call(dict, key) && dict[key] !== undefined && dict[key] !== null) {
+    return dict[key];
+  }
+  return fallback;
 }
 
 async function loadLangDict(langPref) {
   const code = resolveEffectiveLang(langPref);
   if (i18n[code]) return i18n[code];
 
-  const base = FALLBACK_I18N.ru;
   try {
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), 800) : null;
@@ -123,10 +70,10 @@ async function loadLangDict(langPref) {
     Object.entries(data || {}).forEach(([k, v]) => {
       formatted[k] = typeof v === "string" ? v.replaceAll("{path}", EXPORT_FILE_PATH) : v;
     });
-    i18n[code] = { ...base, ...formatted };
+    i18n[code] = formatted;
     return i18n[code];
   } catch (_) {
-    i18n[code] = base;
+    i18n[code] = {};
     return i18n[code];
   }
 }
@@ -209,8 +156,8 @@ function styleEmptyPullHint() {
 function syncEmptyPullHint() {
   const hint = document.getElementById("empty-pull-hint");
   if (!hint) return;
-  const dict = getDict();
-  hint.textContent = dict.pull_down_to_load;
+  const text = tr("pull_down_to_load");
+  if (text) hint.textContent = text;
   const shouldShow = state.tab === "apps" && state.packages.length === 0;
   hint.classList.toggle("hidden", !shouldShow);
   styleEmptyPullHint();
@@ -781,7 +728,7 @@ async function exportDisabledToTxt() {
   const { includeUser, includeSystem } = getSelectedIoScope();
 
   if (!includeUser && !includeSystem) {
-    showSnackbar(dict.msg_select_scope);
+    if (dict.msg_select_scope) showSnackbar(dict.msg_select_scope);
     return;
   }
 
@@ -808,7 +755,7 @@ async function exportDisabledToTxt() {
     const cmd = `mkdir -p /sdcard/Download && printf '%s' '${b64}' | base64 -d > "${EXPORT_FILE_PATH}"`;
     const res = await execShell(cmd);
     if (res.errno !== 0) {
-      showSnackbar(dict.msg_error);
+      if (dict.msg_error) showSnackbar(dict.msg_error);
       return;
     }
   } else {
@@ -821,7 +768,9 @@ async function exportDisabledToTxt() {
     URL.revokeObjectURL(url);
   }
 
-  showSnackbar(`${dict.msg_exported}${EXPORT_FILE_PATH}`);
+  if (dict.msg_exported) {
+    showSnackbar(`${dict.msg_exported}${EXPORT_FILE_PATH}`);
+  }
 }
 
 async function applyImportedTxt(rawText) {
@@ -829,7 +778,7 @@ async function applyImportedTxt(rawText) {
   const { includeUser, includeSystem } = getSelectedIoScope();
 
   if (!includeUser && !includeSystem) {
-    showSnackbar(dict.msg_select_scope);
+    if (dict.msg_select_scope) showSnackbar(dict.msg_select_scope);
     return;
   }
 
@@ -879,7 +828,7 @@ async function applyImportedTxt(rawText) {
 
   const uniqueTargets = Array.from(new Set(targets));
   if (uniqueTargets.length === 0) {
-    showSnackbar(dict.msg_file_empty);
+    if (dict.msg_file_empty) showSnackbar(dict.msg_file_empty);
     return;
   }
 
@@ -894,7 +843,9 @@ async function applyImportedTxt(rawText) {
     await loadPackages(true);
   }
 
-  showSnackbar(`${dict.msg_imported}${applied}`);
+  if (dict.msg_imported !== undefined) {
+    showSnackbar(`${dict.msg_imported}${applied}`);
+  }
 }
 
 function setupImportExport() {
@@ -906,7 +857,7 @@ function setupImportExport() {
     const dict = getDict();
     const { includeUser, includeSystem } = getSelectedIoScope();
     if (!includeUser && !includeSystem) {
-      showSnackbar(dict.msg_select_scope);
+      if (dict.msg_select_scope) showSnackbar(dict.msg_select_scope);
       return;
     }
 
@@ -991,9 +942,9 @@ function updateChipCounts(appsPool) {
   const disabledCount = appsPool.filter((a) => !a.isEnabled).length;
 
   const countsMap = {
-    all: `${dict.state_all} - ${totalCount}`,
-    enabled: `${dict.state_enabled} - ${enabledCount}`,
-    disabled: `${dict.state_disabled} - ${disabledCount}`
+    all: dict.state_all ? `${dict.state_all} - ${totalCount}` : String(totalCount),
+    enabled: dict.state_enabled ? `${dict.state_enabled} - ${enabledCount}` : String(enabledCount),
+    disabled: dict.state_disabled ? `${dict.state_disabled} - ${disabledCount}` : String(disabledCount)
   };
 
   document.querySelectorAll(".chip").forEach((chip) => {
@@ -1069,12 +1020,14 @@ function renderList() {
       if (res.errno === 0) {
         app.isEnabled = targetState;
         const dict = getDict();
-        showSnackbar((targetState ? dict.msg_enabled : dict.msg_disabled) + app.appLabel);
+        const prefix = targetState ? (dict.msg_enabled || "") : (dict.msg_disabled || "");
+        showSnackbar(`${prefix}${app.appLabel}`);
         renderList();
         refreshDisabledStats();
       } else {
         e.target.checked = !targetState;
-        showSnackbar(getDict().msg_error);
+        const errMsg = tr("msg_error");
+        if (errMsg) showSnackbar(errMsg);
       }
     });
 
@@ -1149,11 +1102,12 @@ async function openAppSheet(app) {
   iconEl.onerror = () => { iconEl.src = FALLBACK_ICON; };
   nameEl.textContent = app.appLabel;
   pkgEl.textContent = app.packageName;
-  sizeEl.textContent = dict.size_calc;
+  if (dict.size_calc) sizeEl.textContent = dict.size_calc;
 
   actionsEl.innerHTML = "";
 
   const addActionBtn = (label, danger, handler) => {
+    if (!label) return;
     const btn = document.createElement("button");
     btn.className = `sheet-btn${danger ? " danger" : ""}`;
     btn.textContent = label;
@@ -1166,13 +1120,21 @@ async function openAppSheet(app) {
 
   addActionBtn(dict.act_clear_data, false, async () => {
     const res = await execShell(`pm clear ${app.packageName}`);
-    showSnackbar(res.errno === 0 ? `${dict.done_clear_data}: ${app.appLabel}` : dict.msg_error);
+    if (res.errno === 0) {
+      if (dict.done_clear_data) showSnackbar(`${dict.done_clear_data}: ${app.appLabel}`);
+    } else if (dict.msg_error) {
+      showSnackbar(dict.msg_error);
+    }
   });
 
   addActionBtn(dict.act_clear_cache, false, async () => {
     const cmd = `rm -rf /data/data/${app.packageName}/cache/* /data/data/${app.packageName}/code_cache/* /data/user_de/0/${app.packageName}/cache/* /data/user_de/0/${app.packageName}/code_cache/* 2>/dev/null; exit 0`;
     const res = await execShell(cmd);
-    showSnackbar(res.errno === 0 ? `${dict.done_clear_cache}: ${app.appLabel}` : dict.msg_error);
+    if (res.errno === 0) {
+      if (dict.done_clear_cache) showSnackbar(`${dict.done_clear_cache}: ${app.appLabel}`);
+    } else if (dict.msg_error) {
+      showSnackbar(dict.msg_error);
+    }
   });
 
   if (state.appType === "user") {
@@ -1182,15 +1144,19 @@ async function openAppSheet(app) {
         state.packages = state.packages.filter((p) => p.packageName !== app.packageName);
         renderList();
         refreshDisabledStats();
-        showSnackbar(`${dict.done_uninstall}: ${app.appLabel}`);
-      } else {
+        if (dict.done_uninstall) showSnackbar(`${dict.done_uninstall}: ${app.appLabel}`);
+      } else if (dict.msg_error) {
         showSnackbar(dict.msg_error);
       }
     });
   } else {
     addActionBtn(dict.act_force_stop, true, async () => {
       const res = await execShell(`am force-stop ${app.packageName}`);
-      showSnackbar(res.errno === 0 ? `${dict.done_force_stop}: ${app.appLabel}` : dict.msg_error);
+      if (res.errno === 0) {
+        if (dict.done_force_stop) showSnackbar(`${dict.done_force_stop}: ${app.appLabel}`);
+      } else if (dict.msg_error) {
+        showSnackbar(dict.msg_error);
+      }
     });
   }
 
@@ -1205,9 +1171,10 @@ async function openAppSheet(app) {
   const sizeRes = await execShell(sizeCmd);
   if (state.selectedApp && state.selectedApp.packageName === app.packageName) {
     const kb = parseInt((sizeRes.stdout || "").trim(), 10);
+    const label = dict.size_label || "";
     sizeEl.textContent = Number.isFinite(kb) && kb > 0
-      ? `${dict.size_label}${formatKb(kb)}`
-      : `${dict.size_label}—`;
+      ? `${label}${formatKb(kb)}`
+      : `${label}—`;
   }
 }
 
@@ -1245,8 +1212,8 @@ function setupPullToRefresh() {
     if (dy > 0 && window.scrollY <= 0) {
       const height = Math.min(dy * 0.45, 76);
       ptr.style.height = `${height}px`;
-      const dict = getDict();
-      ptrText.textContent = height >= 54 ? dict.ptr_release : dict.ptr_pull;
+      const nextText = height >= 54 ? tr("ptr_release") : tr("ptr_pull");
+      if (nextText) ptrText.textContent = nextText;
     } else {
       ptr.style.height = "0px";
     }
@@ -1262,7 +1229,8 @@ function setupPullToRefresh() {
       isRefreshing = true;
       ptr.classList.add("refreshing");
       ptr.style.height = "52px";
-      ptrText.textContent = getDict().ptr_refreshing;
+      const refreshText = tr("ptr_refreshing");
+      if (refreshText) ptrText.textContent = refreshText;
       await loadPackages(true);
       isRefreshing = false;
       ptr.classList.remove("refreshing");
@@ -1310,8 +1278,8 @@ async function applyLang(langPref) {
     settings: dict.tab_settings
   };
   const headerEl = document.getElementById("header-title");
-  if (headerEl) {
-    headerEl.textContent = titleMap[state.tab] || dict.tab_apps;
+  if (headerEl && titleMap[state.tab]) {
+    headerEl.textContent = titleMap[state.tab];
   }
 
   document.querySelectorAll("#lang-selector .lang-btn").forEach((btn) => {
