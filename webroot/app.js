@@ -943,6 +943,47 @@ function setupAuthorCard() {
   });
 }
 
+async function loadGithubBio(forceRefresh = false) {
+  const bioEl =
+    document.getElementById("author-bio") ||
+    document.getElementById("authorBio") ||
+    document.querySelector('[data-i18n="author_bio"]');
+  if (!bioEl || !GITHUB_USERNAME) return;
+
+  const now = Date.now();
+
+  if (!forceRefresh) {
+    try {
+      const raw = localStorage.getItem(GH_BIO_CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (cached && typeof cached.bio === "string" && cached.bio.trim() && now - cached.ts < GH_BIO_TTL_MS) {
+          bioEl.textContent = cached.bio.trim();
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  try {
+    const resp = await fetch(`https://api.github.com/users/${encodeURIComponent(GITHUB_USERNAME)}`, {
+      headers: {
+        "Accept": "application/vnd.github+json"
+      }
+    });
+    if (!resp.ok) return;
+
+    const data = await resp.json();
+    const ghBio = data && typeof data.bio === "string" ? data.bio.trim() : "";
+    if (!ghBio) return;
+
+    bioEl.textContent = ghBio;
+    try {
+      localStorage.setItem(GH_BIO_CACHE_KEY, JSON.stringify({ bio: ghBio, ts: now }));
+    } catch (_) {}
+  } catch (_) {}
+}
+
 function updateChipCounts(appsPool) {
   const dict = getDict();
   const totalCount = appsPool.length;
@@ -1278,6 +1319,7 @@ async function applyLang(langPref) {
   });
 
   renderList();
+  loadGithubBio();
 }
 
 function showSnackbar(text) {
