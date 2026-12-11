@@ -47,7 +47,7 @@
 
 | Список приложений | Импорт и экспорт списков приложений | Настройки (прочее) |
 |:---:|:---:|:---:|
-| ![Home](docs/screenshots/photo_2026-12-10_19-33-14.jpg) | ![Export_import](docs/screenshots/photo_2026-12-10_19-33-21.jpg) | ![Settings](docs/screenshots/photo_2026-12-10_19-33-31.jpg)
+| <img src="docs/screenshots/photo_2026-12-10_19-33-14.jpg" alt="Home" width="220" /> | <img src="docs/screenshots/photo_2026-12-10_19-33-21.jpg" alt="Export_import" width="220" /> | <img src="docs/screenshots/photo_2026-12-10_19-33-31.jpg" alt="Settings" width="220" /> |
 ---
 
 ## Требования и установка
