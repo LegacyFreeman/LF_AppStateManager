@@ -47,7 +47,7 @@
 
 | Список приложений | Импорт и экспорт (`LF_ASM_disabled_apps.txt`) | Настройки (тема, язык, карточка автора) |
 |:---:|:---:|:---:|
-| ![Home](docs/screenshots/photo_2026-12-10_08-27-46.jpg) | ![Export_import](docs/screenshots/photo_2026-12-10_08-27-53.jpg) | ![Settings](docs/screenshots/photo_2026-12-10_08-27-57.jpg)
+| ![Home](docs/screenshots/photo_2026-12-10_19-33-14.jpg) | ![Export_import](docs/screenshots/photo_2026-12-10_19-33-21.jpg) | ![Settings](docs/screenshots/photo_2026-12-10_19-33-31.jpg)
 ---
 
 ## Требования и установка
