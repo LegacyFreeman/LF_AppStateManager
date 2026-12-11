@@ -45,7 +45,7 @@
 
 > Раздел скриншотов интерфейса и вывода команд.
 
-| Список приложений | Импорт / Экспорт (LF_ASM_disabled_apps.txt) | Настройки (тема, язык, карточка автора) |
+| Список приложений | Импорт / Экспорт | Настройки |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/photo_2026-12-10_19-33-14.jpg" alt="Home" width="220" /> | <img src="docs/screenshots/photo_2026-12-10_19-33-21.jpg" alt="Export_import" width="220" /> | <img src="docs/screenshots/photo_2026-12-10_19-33-31.jpg" alt="Settings" width="220" /> |
 ---
