@@ -68,4 +68,4 @@ In the WebUI, you can toggle `user` and `system` package states, filter apps by 
 
 ## License
 
-Specify your repository license here (for example, **MIT** or **GPL-3.0**) and include the [LICENSE](LICENSE) file in the project root.
+This project is licensed under the GNU General Public License v3.0 (GPL-3.0). See the [LICENSE](LICENSE) file for the full license text.
