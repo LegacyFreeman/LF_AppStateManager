@@ -45,9 +45,9 @@ In the WebUI, you can toggle `user` and `system` package states, filter apps by 
 
 > Section UI and CLI screenshots later.
 
-| Apps View | Import / Export (`LF_ASM_disabled_apps.txt`) | Settings (theme, language, author card) |
+| Apps View | Import / Export | Settings |
 |:---:|:---:|:---:|
-| ![Home](docs/screenshots/photo_2026-12-10_08-28-08.jpg) | ![Export_import](docs/screenshots/photo_2026-12-10_08-28-04.jpg) | ![Settings](docs/screenshots/photo_2026-12-10_08-28-00.jpg)
+| <img src="docs/screenshots/photo_2026-12-10_19-33-24.jpg" alt="Home" width="220" /> | <img src="docs/screenshots/photo_2026-12-10_19-33-34.jpg" alt="Export_import" width="220" /> | <img src="docs/screenshots/photo_2026-12-10_19-33-39.jpg" alt="Settings" width="220" /> |
 ---
 
 ## Requirements and Installation
