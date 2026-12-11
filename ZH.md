@@ -43,17 +43,11 @@
 
 ## 界面截图
 
-> 界面和命令输出的屏幕截图部分。
+> 界面屏幕截图和命令输出部分。
 
-- *应用列表* — `[待添加截图]`
-- *导入 / 导出（`LF_ASM_disabled_apps.txt`）* — `[待添加截图]`
-- *设置（主题、语言、作者卡片）* — `[待添加截图]`
-
----
-
-| 应用列表 | 导入 / 导出（`LF_ASM_disabled_apps.txt`） | 设置（主题、语言、作者卡片）|
+| 应用程序列表 | 导入/导出 | 设置 |
 |:---:|:---:|:---:|
-| ![Home](docs/screenshots/photo_2026-12-10_08-28-18.jpg) | ![Export_import](docs/screenshots/photo_2026-12-10_08-28-15.jpg) | ![Settings](docs/screenshots/photo_2026-12-10_08-28-12.jpg)
+| <img src="docs/screenshots/photo_2026-12-10_19-33-43.jpg" alt="Home" width="220" /> | <img src="docs/screenshots/photo_2026-12-10_19-33-46.jpg" alt="Export_import" width="220" /> | <img src="docs/screenshots/photo_2026-12-10_19-33-49.jpg" alt="Settings" width="220" /> |
 ---
 
 ## 环境要求与安装
