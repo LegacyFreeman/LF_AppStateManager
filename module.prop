@@ -5,4 +5,4 @@ versionCode=131
 author=LegacyFreeman
 description=Manage user and system app states, TXT import/export, and quick actions via WebUI.
 updateJson=https://raw.githubusercontent.com/LegacyFreeman/LF_AppStateManager/refs/heads/main/update.json
-banner=module.banner.png
+banner=banner.png
